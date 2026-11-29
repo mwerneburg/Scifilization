@@ -216,6 +216,70 @@ namespace CivOne.Tests
 			Assert.Equal(bomber.TotalFuel, bomber.FuelLeft);
 		}
 	
+		// ── landing after a raid ─────────────────────────────────────────────
+
+		// A Carrier on two ocean tiles west of the rival's city at (38,25), a Militia inside,
+		// and a Bomber on the deck. Home is our nearest city, (32,25).
+		private static (Game g, Bomber bomber, Carrier carrier) ABomberOnACarrier(int carrierX)
+		{
+			(Game g, Player p, Player rival) = TwoSides();
+			Map.Instance.ChangeTileType(35, 25, Terrain.Ocean);
+			Map.Instance.ChangeTileType(36, 25, Terrain.Ocean);
+			Map.Instance.ChangeTileType(37, 25, Terrain.Ocean);
+			Map.Instance.RecalculateContinentsIfDirty();
+			g.CreateUnit(UnitType.Militia, 38, 25, g.PlayerNumber(rival));
+			var carrier = (Carrier)g.CreateUnit(UnitType.Carrier, carrierX, 25, g.PlayerNumber(p))!;
+			var bomber = (Bomber)g.CreateUnit(UnitType.Bomber, carrierX, 25, g.PlayerNumber(p))!;
+			return (g, bomber, carrier);
+		}
+
+		private static void Fly(IUnit unit, int dx)
+		{
+			unit.MoveTo(dx, 0);
+			Sim.Settle();
+		}
+
+		// Took off, flew a tile, struck; the Carrier sailed on meanwhile. It lands on the
+		// Carrier where it now is, not at home across the sea (the user, Nov 2026).
+		[Fact]
+		public void ABomberBackFromARaidLandsOnTheCarrierItFlewFrom()
+		{
+			(Game g, Bomber bomber, Carrier carrier) = ABomberOnACarrier(36);
+			Fly(bomber, 1);
+			carrier.X = 35;
+
+			Fly(bomber, 1);
+
+			Assert.Contains(bomber, g.GetUnits());
+			Assert.Equal((35, 25), (bomber.X, bomber.Y));
+		}
+
+		// Struck from the deck itself, with no flight first.
+		[Fact]
+		public void ABomberStrikingFromTheDeckLandsBackOnIt()
+		{
+			(Game g, Bomber bomber, Carrier _) = ABomberOnACarrier(37);
+
+			Fly(bomber, 1);
+
+			Assert.Contains(bomber, g.GetUnits());
+			Assert.Equal((37, 25), (bomber.X, bomber.Y));
+		}
+
+		// A Carrier sunk while its Bomber was out leaves it the old way home.
+		[Fact]
+		public void ABomberWhoseCarrierSankGoesHome()
+		{
+			(Game g, Bomber bomber, Carrier carrier) = ABomberOnACarrier(36);
+			Fly(bomber, 1);
+			g.DisbandUnit(carrier);
+
+			Fly(bomber, 1);
+
+			Assert.Contains(bomber, g.GetUnits());
+			Assert.Equal((32, 25), (bomber.X, bomber.Y));
+		}
+
 		// A fortified Mech Inf under a SAM: 6 x2 from the air, keeps its x6/4 fortification,
 		// then x3 — 54 against the Bomber's 96, where the graded SAM alone gave 18.
 		[Fact]

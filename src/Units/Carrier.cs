@@ -40,6 +40,9 @@ namespace CivOne.Units
 			"",
 			"Fighters and bombers based aboard",
 			"reach coasts no airfield could.",
+			"A bomber back from raiding a city",
+			"lands on the carrier it flew from,",
+			"wherever it has sailed since.",
 		};
 
 		private static readonly string[] _page2 =

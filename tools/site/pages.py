@@ -267,7 +267,7 @@ if you are reading this, will probably be you.</p>
 <ul>
 <li>The {L("Dirigible", d)} carries land units over anything, including a rival's sea tubes. A whole
 assault force can be set down beside a city that thought the ocean protected it.</li>
-<li>The {L("Bomber", d)} strikes over the walls and comes home. A {L("SAM Battery", d)} makes it pay.</li>
+<li>The {L("Bomber", d)} strikes over the walls and comes back to its carrier, or home. A {L("SAM Battery", d)} makes it pay.</li>
 <li>The {L("Cruise Missile", d)} and {L("Reaper Drone", d)} need no crew at all.</li>
 <li>The {L("Hover Tank", d)} outclasses {L("Armor", d)} in attack and range. Its owners build them by
 the dozen.</li>

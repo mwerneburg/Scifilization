@@ -42,8 +42,17 @@ namespace CivOne.Units
 					"at the end of their second turn."));
 		}
 
+		// The Carrier this aircraft last took off from: a Bomber back from a raid lands on it
+		// (BaseUnit.Bombard). Taking off from a city clears it; flying on across open ground
+		// keeps it. ponytail: not saved, so a raid flown the turn after a load, two tiles out
+		// from the deck, goes home instead.
+		internal Carrier? LaunchCarrier { get; private set; }
+
 		protected override void MovementDone(ITile previousTile)
 		{
+			if (previousTile.City is not null) LaunchCarrier = null;
+			else if (previousTile.Units.OfType<Carrier>().FirstOrDefault(c => c.Owner == Owner) is Carrier deck)
+				LaunchCarrier = deck;
 			base.MovementDone(previousTile);
 
 			FuelLeft--;

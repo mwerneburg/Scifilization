@@ -26,8 +26,10 @@ namespace CivOne.Units
 			"beats takes a building and a",
 			"citizen with it. WONDERS survive.",
 			"It stops when it is shot down or",
-			"the city is empty, then returns",
-			"to base.",
+			"the city is empty. A survivor",
+			"lands on the CARRIER it flew from,",
+			"or else at its HOME CITY (change",
+			"it with H in any city).",
 			"",
 			"It carries fuel for TWO turns",
 			"before it must land.",
@@ -46,10 +48,11 @@ namespace CivOne.Units
 			"defence against it. Only aircraft",
 			"can attack a bomber in the open.",
 			"",
-			"Watch the fuel. A bomber caught",
-			"far from any city or CARRIER at",
-			"the end of its second turn is",
-			"lost with its crew.",
+			"Striking a unit in the open, it",
+			"stays where it is. Caught far from",
+			"any city or CARRIER at the end of",
+			"its second turn, it is lost with",
+			"its crew.",
 		};
 
 		public override string[] GetPageText(byte pageNumber) => pageNumber == 1 ? _page1 : _page2;

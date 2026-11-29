@@ -693,9 +693,16 @@ namespace CivOne.Units
 					GameTask.Insert(Show.DestroyUnit(this, false));
 				return;
 			}
+			// Back to the Carrier it flew from, wherever that has sailed since, if it is still
+			// afloat and ours: the one it struck from, or the one it took off from earlier.
+			// Otherwise home, or the nearest city if home is gone.
+			Carrier? OurCarrier(Carrier? c) => c is not null && c.Owner == Owner && Game.GetUnits().Contains(c) ? c : null;
+			Carrier? carrier = Map[X, Y].City is null ? OurCarrier(Map[X, Y].Units.OfType<Carrier>().FirstOrDefault(c => c.Owner == Owner)) : null;
+			carrier ??= OurCarrier((this as BaseUnitAir)?.LaunchCarrier);
 			City? baseCity = Home is City h && h.Owner == Owner && h.Size > 0 ? h
 				: Player.Cities.OrderBy(c => Common.DistanceToTile(c.X, c.Y, X, Y)).FirstOrDefault();
-			if (baseCity is not null) { X = baseCity.X; Y = baseCity.Y; }
+			if (carrier is not null) { X = carrier.X; Y = carrier.Y; }
+			else if (baseCity is not null) { X = baseCity.X; Y = baseCity.Y; }
 			if (this is BaseUnitAir air) air.FuelLeft = air.TotalFuel;
 			MovesLeft = 0;
 		}
