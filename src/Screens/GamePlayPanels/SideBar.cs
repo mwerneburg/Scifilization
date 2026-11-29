@@ -170,6 +170,18 @@ namespace CivOne.Screens.GamePlayPanels
 					_gameInfo.DrawText($"{cx}:{cy}", 0, CassetteTheme.INK_MID, 76, _gameInfo.Height - 17, TextAlign.Right);
 					_hoverReserve = 17;
 				}
+				// A camp, stacked above the rest: drawn bottom line first, so it reads top down.
+				if (Human.Visible(cx, cy))
+				{
+					string[] camp = CampLines(cx, cy);
+					byte[] colours = { CassetteTheme.PHOS, CassetteTheme.INK_HIGH, CassetteTheme.INK_MID };
+					for (int i = camp.Length - 1; i >= 0; i--)
+					{
+						int top = _gameInfo.Height - Math.Max(_hoverReserve, 1) - 8;
+						_gameInfo.DrawText(camp[i], 0, colours[i], 76, top, TextAlign.Right);
+						_hoverReserve = _gameInfo.Height - top;
+					}
+				}
 			}
 
 			if (Game.CurrentPlayer != Human || (unit is not null && Human != unit.Owner) || (GameTask.Any() && !GameTask.Is<Show>() && !GameTask.Is<Message>()))
@@ -244,6 +256,21 @@ namespace CivOne.Screens.GamePlayPanels
 			DrawHoverInfo();
 		}
 		
+		// The mouse-over for a resource camp (the user, Nov 2026: hundreds of them, and no way
+		// to tell whose): what it is, whose it is, and the city its shields reach, from the
+		// same Game.CampCity the payout reads. Each line trimmed to the panel, whose 74 px
+		// cannot hold "Haudenosaunee" or "Mahendraparvata" whole. Empty on any other tile.
+		internal static string[] CampLines(int x, int y)
+		{
+			Game g = Game.Instance;
+			if (!g.ResourceCamps.TryGetValue((x, y), out byte owner)) return [];
+			string what = $"{Game.ResourceAt(Map.Instance[x, y])} camp";
+			string whose = g.GetPlayer(owner)?.TribeName ?? "";
+			City? to = g.CampCity(x, y, owner);
+			string[] lines = to is null ? [what, whose] : [what, whose, $"{IconGlyphs.Shield}{to.Name}"];
+			return lines.Select(l => Reports.TradeReport.Fit(l, 74)).ToArray();
+		}
+
 		// ─── WLTK notification strip ──────────────────────────────────────────
 		private const int NotifMaxLines = 5;
 

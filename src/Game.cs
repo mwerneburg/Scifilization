@@ -6224,6 +6224,19 @@ namespace CivOne
 		private ushort _campShieldsTurn = ushort.MaxValue;
 		private int _campShieldsCount = -1;
 
+		private static bool Works(City c, int x, int y) => c.ResourceTiles.Any(t => t.X == x && t.Y == y);
+
+		// The city a camp's tile feeds: one of the owner's cities already working it, or else
+		// the owner's nearest (the first in the roster on a tie). Null if the owner has no
+		// city left. Read by CampShields for the payout and by the side panel's mouse-over,
+		// so the two cannot disagree.
+		internal City? CampCity(int x, int y, byte owner)
+		{
+			City[] own = _cities.Where(c => c.Owner == owner && c.Size > 0).ToArray();
+			return own.FirstOrDefault(c => Works(c, x, y))
+				?? own.OrderBy(c => Common.DistanceToTile(x, y, c.X, c.Y)).FirstOrDefault();
+		}
+
 		internal int CampShields(City city)
 		{
 			if (_campShields is null || _campShieldsTurn != GameTurn || _campShieldsCount != ResourceCamps.Count)
@@ -6253,21 +6266,12 @@ namespace CivOne
 					// an early `break` left `nearest` null and the later null check did the
 					// work, so removing the rule changed nothing and the negative check could
 					// not see it.
-					if (_cities.Any(c => c.Owner == kv.Value && c.Size > 0
-					                  && c.ResourceTiles.Any(t => t.X == kv.Key.x && t.Y == kv.Key.y)))
-						continue;
-
-					City? nearest = null;
-					int best = int.MaxValue;
-					foreach (City c in _cities)
-					{
-						if (c.Owner != kv.Value || c.Size == 0) continue;
-						int d = Common.DistanceToTile(kv.Key.x, kv.Key.y, c.X, c.Y);
-						if (d >= best) continue;
-						best = d;
-						nearest = c;
-					}
+					//
+					// CampCity names the working city first, so a camp it returns a WORKING city
+					// for ships nothing.
+					City? nearest = CampCity(kv.Key.x, kv.Key.y, kv.Value);
 					if (nearest is null) continue;   // owner has no cities left
+					if (Works(nearest, kv.Key.x, kv.Key.y)) continue;
 					_campShields.TryGetValue(nearest, out int running);
 					_campShields[nearest] = running + tile.Shield;
 				}

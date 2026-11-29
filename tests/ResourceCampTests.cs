@@ -73,6 +73,49 @@ namespace CivOne.Tests
 			Assert.Same(CivOne.Graphics.Sprites.Unit.Letter(UnitType.Settlers, 'C', colour).Bitmap, unit.ToBitmap());
 		}
 
+		// ── the mouse-over ──────────────────────────────────────────────────
+
+		// A human coal camp, and the cities to found around it: what the side panel says.
+		private static (Game g, Player human, ITile coal) AHumanCoalCamp()
+		{
+			var (human, unit) = ASettlerOnCoal(human: true);
+			Game g = Game.Instance;
+			ITile coal = Map.Instance[unit.X, unit.Y];
+			g.ResourceCamps[(coal.X, coal.Y)] = g.PlayerNumber(human);
+			return (g, human, coal);
+		}
+
+		// What, whose, and where its shields go: the nearer of two cities, neither working it.
+		[Fact]
+		public void HoveringACampNamesItsOwnerAndTheCityItFeeds()
+		{
+			var (g, human, coal) = AHumanCoalCamp();
+			City near = g.AddCity(human, 0, coal.X + 3, coal.Y)!;
+			g.AddCity(human, 1, coal.X + 7, coal.Y);
+
+			Assert.Equal(new[] { "Coal camp", human.TribeName, $"{CivOne.Graphics.IconGlyphs.Shield}{near.Name}" },
+				CivOne.Screens.GamePlayPanels.SideBar.CampLines(coal.X, coal.Y));
+			Assert.Empty(CivOne.Screens.GamePlayPanels.SideBar.CampLines(coal.X + 1, coal.Y));
+		}
+
+		// A city that WORKS the tile takes it, though another stands nearer: the panel and the
+		// payout must agree, or the nearer city is paid twice over for the same hill.
+		[Fact]
+		public void ACityWorkingTheCampTileIsWhereItFeedsThoughAnotherIsNearer()
+		{
+			var (g, human, coal) = AHumanCoalCamp();
+			City worker = g.AddCity(human, 0, coal.X + 2, coal.Y)!;
+			worker.Size = 8;
+			if (!worker.ResourceTiles.Contains(coal)) worker.SetResourceTile(coal);
+			Assert.Contains(coal, worker.ResourceTiles);
+			City nearer = g.AddCity(human, 1, coal.X - 1, coal.Y)!;
+			Assert.Contains(coal, worker.ResourceTiles);
+
+			Assert.Equal($"{CivOne.Graphics.IconGlyphs.Shield}{worker.Name}",
+				CivOne.Screens.GamePlayPanels.SideBar.CampLines(coal.X, coal.Y)[2]);
+			Assert.Equal(0, g.CampShields(nearer));
+		}
+
 		// The same order given by the human player. This is the reported failure.
 		[Fact]
 		public void AHumansCampCompletesAfterThreeTurns()
