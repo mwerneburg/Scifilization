@@ -342,5 +342,17 @@ namespace CivOne.Tests
 				.Where(f => File.ReadAllText(f).Contains("GetGameText(\"HELP/")).ToArray();
 			Assert.Empty(askers);
 		}
+
+		// Playtest, Nov 30 2026: the game calls it the Civipedia, and the first-city note lands on
+		// the city screen, where Enter goes back to the map; it does not end the turn.
+		[Fact]
+		public void TheNotesNameTheCivipediaAndTheFirstCityNoteSaysWhatEnterDoes()
+		{
+			foreach (GuideNote n in AllNotes)
+				Assert.DoesNotContain("Civilopedia", string.Join(" ", Guide.Text(n, "Rome")));
+			string firstCity = string.Join(" ", Guide.Text(GuideNote.FirstCity, "Rome"));
+			Assert.DoesNotContain("end the turn", firstCity);
+			Assert.Contains("return to the map", firstCity);
+		}
 	}
 }
