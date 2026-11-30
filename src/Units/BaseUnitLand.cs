@@ -12,6 +12,7 @@ using System.Collections.Generic;
 using System.Linq;
 using CivOne.Advances;
 using CivOne.Enums;
+using CivOne.Graphics;
 using CivOne.Screens;
 using CivOne.Tasks;
 using CivOne.Tiles;
@@ -147,7 +148,7 @@ namespace CivOne.Units
 				case HutResult.MetalDeposits:
 					TribalHutMessage((s, e) => {
 						 Player.Gold += 50;
-					}, "You have discovered", "valuable metal deposits", "worth 50$");
+					}, "You have discovered", "valuable metal deposits", $"worth 50{IconGlyphs.Gold}");
 					return;
 				case HutResult.FriendlyTribe:
 					TribalHutMessage((s, e) => {
