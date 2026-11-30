@@ -77,7 +77,7 @@ namespace CivOne.Screens
 				X = OffsetX + MenuLeft,
 				Y = OffsetY + 39,
 				MenuWidth = MenuSpaceWidth,
-				TitleColour = 3,
+				TitleColour = 15,
 				ActiveColour = CassetteTheme.PHOS_FAINT,
 				TextColour = CassetteTheme.INK_HIGH,
 				DisabledColour = CassetteTheme.INK_LOW,

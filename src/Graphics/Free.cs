@@ -59,11 +59,12 @@ namespace CivOne.Graphics
 
 		private void DiffPanel(ref Bytemap bytemap, int left, int top, int width, int height)
 		{
-			// Cassette chrome: dark outline, amber trim, dark line, cream face.
+			// Cassette chrome: dark outline, amber trim, dark line, dark face. The face was
+			// cream (WHITE) until Nov 30 2026, under the menu's cream text.
 			// Was [42, 41, 47, 15] — indices that meant something in the original
 			// asset palette but land on terrain green/garnet in the Free palette,
 			// framing the difficulty screen in colours nothing else on screen uses.
-			byte[] colours = [CassetteTheme.BORDER, CassetteTheme.PHOS_DIM, CassetteTheme.BORDER, CassetteTheme.WHITE];
+			byte[] colours = [CassetteTheme.BORDER, CassetteTheme.PHOS_DIM, CassetteTheme.BORDER, CassetteTheme.BG1];
 			for (int i = 0; i < colours.Length; i++)
 			{
 				bytemap.FillRectangle(left + i, top + i, width - (i * 2), height - (i * 2), colours[i]);

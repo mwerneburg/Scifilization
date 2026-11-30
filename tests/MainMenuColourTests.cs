@@ -52,5 +52,22 @@ namespace CivOne.Tests
 			foreach (IMenu m in (System.Collections.Generic.List<IMenu>)typeof(BaseScreen)
 				.GetField("_menus", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(credits)!) m.Close();
 		}
+
+		// The difficulty, competition and tribe menus sat on a cream panel face, so the cream
+		// menu text was all but invisible (reported Nov 30 2026). Their title and text must
+		// stand off the panel they are drawn on.
+		[Fact]
+		public void TheNewGameMenuTextStandsOffItsPanel()
+		{
+			Sim.EnsureRuntime();
+			var screen = new NewGame();
+			Menu menu = (Menu)typeof(NewGame).GetMethod("CreateMenu", BindingFlags.NonPublic | BindingFlags.Instance)!
+				.Invoke(screen, new object?[] { "Difficulty Level...", null, new[] { "Chieftain (easiest)" } })!;
+			byte face = Free.Instance.Difficulties[143 + 60, 29 + 120];   // inside the menu panel, below the list
+
+			double panel = Luma(screen.Palette[face]);
+			Assert.True(Luma(screen.Palette[menu.TextColour]) - panel >= 100, $"text vs panel slot {face}, luma {panel:0}");
+			Assert.True(Luma(screen.Palette[menu.TitleColour]) - panel >= 100, $"title vs panel slot {face}, luma {panel:0}");
+		}
 	}
 }
