@@ -36,9 +36,9 @@ namespace CivOne
 		{
 			GuideNote.Welcome => [
 				"Hello, Leader. I am VESTA.",
-				"Your far descendants built me and",
-				"sent me back, to keep this first",
-				"fire burning.",
+				"I have watched other worlds grow",
+				"from a first fire to the stars.",
+				"I am here to help yours.",
 				"",
 				"Your Settlers are ready. Press B",
 				"to found a city here, or step",

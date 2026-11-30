@@ -59,47 +59,57 @@ namespace CivOne.Screens
 				IUnit? activeUnit = Game.ActiveUnit;
 				((GamePlay)Common.Screens.First(x => x is GamePlay)).Update(0);
 				int offset = 0;
+				// The labels sit in the centred 320x200 box the map is laid out on, but the menu
+				// bar and the side panel hug the window's edges: their pointers are window
+				// positions, less the OX/OY the draw adds. Pointing into the box sent both into
+				// the empty map on any window bigger than 320x200 (Nov 30 2026).
+				int panel = Settings.RightSideBar ? Width - 80 : 0;
 				if (Settings.RightSideBar)
 				{
 					yield return new HelpLabel("Map Window", 148, 24, 272, 32);
-					yield return new HelpLabel("Menu Bar", 61, 16, 160, 6);
-					yield return new HelpLabel("Active Unit", 158, 170, 280, 128);
+					yield return new HelpLabel("Menu Bar", 61, 16, 150 - OX, 4 - OY);
+					yield return new HelpLabel("Active Unit", 158, 170, panel + 40 - OX, 128 - OY);
 					offset = -80;
 				}
 				else
 				{
 					yield return new HelpLabel("Map Window", 88, 24, 48, 32);
-					yield return new HelpLabel("Menu Bar", 201, 16, 160, 6);
-					yield return new HelpLabel("Active Unit", 88, 170, 40, 128);
+					yield return new HelpLabel("Menu Bar", 201, 16, 150 - OX, 4 - OY);
+					yield return new HelpLabel("Active Unit", 88, 170, panel + 40 - OX, 128 - OY);
 				}
 				
 				for (int yy = -1; yy <= 1; yy++)
 				for (int xx = -1; xx <= 1; xx++)
 				{
 					if (xx == 0 && yy == 0) continue;
-					string text = string.Empty;
 					ITile tile = startUnit.Tile[xx, yy];
-					switch (tile.Type)
-					{
-						case Terrain.Desert: text = (tile.Special ? Game.ResourceAt(tile).ToString() : "Desert"); break;
-						case Terrain.Plains: text = (tile.Special ? FaunaName(tile.ContinentId, Terrain.Plains) : "Plains"); break;
-						case Terrain.Forest: text = (tile.Special ? FaunaName(tile.ContinentId, Terrain.Forest) : "Desert"); break;
-						case Terrain.Hills: text = (tile.Special ? Game.ResourceAt(tile).ToString() : "Hills"); break;
-						case Terrain.ForestedHills: text = (tile.Special ? Game.ResourceAt(tile).ToString() : "Wooded Hills"); break;
-						case Terrain.Mountains: text = (tile.Special ? "Iron" : "Mountains"); break;
-						case Terrain.Tundra: text = (tile.Special ? FaunaName(tile.ContinentId, Terrain.Tundra) : "Tundra"); break;
-						case Terrain.Arctic: text = (tile.Special ? "Seals" : "Arctic"); break;
-						case Terrain.Swamp: text = (tile.Special ? "Oil" : "Wetland"); break;
-						case Terrain.Jungle: text = (tile.Special ? "Gems" : "Jungle"); break;
-						case Terrain.Ocean: text = Map.Instance.IsFreshwaterAt(tile.X, tile.Y) ? "Lake" : (tile.Special ? "Fish" : "Ocean"); break;
-						case Terrain.River: text = ((tile as Tiles.River)?.Gold == true ? "Gold" : "River"); break;
-						case Terrain.Grassland1:
-						case Terrain.Grassland2: text = "Grassland"; break;
-					}
-					if (tile.Hut) text = "Village";
-					yield return new HelpLabel(text, 170 + (65 * xx) + offset, 100 + (49 * yy), 200 + (xx * 16) + offset, 112 + (yy * 16));
+					yield return new HelpLabel(TerrainLabel(tile), 170 + (65 * xx) + offset, 100 + (49 * yy), 200 + (xx * 16) + offset, 112 + (yy * 16));
 				}
 			}
+		}
+
+		internal static string TerrainLabel(ITile tile)
+		{
+			string text = string.Empty;
+			switch (tile.Type)
+			{
+				case Terrain.Desert: text = (tile.Special ? Game.ResourceAt(tile).ToString() : "Desert"); break;
+				case Terrain.Plains: text = (tile.Special ? FaunaName(tile.ContinentId, Terrain.Plains) : "Plains"); break;
+				case Terrain.Forest: text = (tile.Special ? FaunaName(tile.ContinentId, Terrain.Forest) : "Forest"); break;
+				case Terrain.Hills: text = (tile.Special ? Game.ResourceAt(tile).ToString() : "Hills"); break;
+				case Terrain.ForestedHills: text = (tile.Special ? Game.ResourceAt(tile).ToString() : "Wooded Hills"); break;
+				case Terrain.Mountains: text = (tile.Special ? "Iron" : "Mountains"); break;
+				case Terrain.Tundra: text = (tile.Special ? FaunaName(tile.ContinentId, Terrain.Tundra) : "Tundra"); break;
+				case Terrain.Arctic: text = (tile.Special ? "Seals" : "Arctic"); break;
+				case Terrain.Swamp: text = (tile.Special ? "Oil" : "Wetland"); break;
+				case Terrain.Jungle: text = (tile.Special ? "Gems" : "Jungle"); break;
+				case Terrain.Ocean: text = Map.Instance.IsFreshwaterAt(tile.X, tile.Y) ? "Lake" : (tile.Special ? "Fish" : "Ocean"); break;
+				case Terrain.River: text = ((tile as Tiles.River)?.Gold == true ? "Gold" : "River"); break;
+				case Terrain.Grassland1:
+				case Terrain.Grassland2: text = "Grassland"; break;
+			}
+			if (tile.Hut) text = "Village";
+			return text;
 		}
 		
 		protected override bool HasUpdate(uint gameTick)
