@@ -295,6 +295,27 @@ namespace CivOne.Tests
 			Assert.Equal(famed, HallOfFame.Load().Count);   // written at the true end, not now
 		}
 
+		// A win while the Federation still holds Earth cities is banked too, and the war can
+		// be fought out (the user, Nov 2026: Pax Mercatoria ended a game mid-fight).
+		[Fact]
+		public void AWinWithTheFederationStillHereIsBankedAndTheGamePlaysOn()
+		{
+			Sim.NewGame(width: 80, height: 50);
+			Game g = Game.Instance;
+			OneTurnFromACulturalWin(g);
+			Player federation = new Player(Common.Civilizations.First(c => c is Civilizations.Federation), "Faction");
+			g.AddPlayer(federation);
+			g.AddCity(federation, 0, 60, 25);
+			Sim.ClearTasks();
+			int famed = HallOfFame.Load().Count;
+
+			PlayRounds(g, 3);
+
+			Assert.Same(federation, g.InvaderOnEarth);
+			Assert.Equal("Cultural Ascendancy", g.BankedVictory);
+			Assert.Equal(famed, HallOfFame.Load().Count);   // the game did not end
+		}
+
 		// The fixture is honest: with nobody coming, the same win ends the game as before.
 		[Fact]
 		public void AWinWithNobodyComingEndsTheGameAsBefore()

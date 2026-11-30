@@ -239,7 +239,9 @@ shows which of your cities are smoking and which cures each one already has.</p>
 <p class="lede">Five strategic materials lie in the land's special tiles: iron in the mountains, coal or
 copper in the hills, oil or salt in the desert, oil in the wetland.</p>
 <p>You hold a material when one of your cities works its tile, or when you keep a camp on it. Camps can be
-built anywhere, far outside your borders, and a rival's camp changes hands when your unit stands on it.</p>
+built anywhere, far outside your borders. A rival's camp changes hands when your unit is standing on it at the
+end of the turn, at war or at peace, and theirs can take yours the same way. When a civilization falls, its camps
+come free for anyone's settlers.</p>
 <p>Without the material, anything that needs it costs half again as much. Copper gates the bronze age and
 the wire age, from the {L("Phalanx", d)} to the {L("Neural Lab", d)}; coal gates the {L("Factory", d)};
 oil gates armour, aircraft and the modern navy. Salt feeds the {L("Granary", d)}, and holding it calms one

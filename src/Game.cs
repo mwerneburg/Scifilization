@@ -552,8 +552,29 @@ namespace CivOne
 				}, () => FinishGame(victory))));
 				return;
 			}
+			// A win while invaders still hold Earth cities: kept, and the war can be fought out
+			// (the user, Nov 2026: Pax Mercatoria ended a game mid-fight with the Federation).
+			// Destroying them still ends the game in Sovereignty or Repossession, +200.
+			if (InvaderOnEarth is Player invader && !Settings.Instance.Autopilot)
+			{
+				BankedVictory = victory;
+				int held = invader.Cities.Length;
+				GameTask.Enqueue(Show.Screen(new Screens.Dialogs.EncoreChoice("THE WAR IS NOT OVER", new[]
+				{
+					"The victory is yours, and it is kept.",
+					$"The {invader.TribeNamePlural} hold {held} {(held == 1 ? "city" : "cities")}.",
+					"Stay and drive them off Earth?",
+				}, () => FinishGame(victory))));
+				return;
+			}
 			FinishGame(victory);
 		}
+
+		// The Federation or the Owners' Registry, landed and holding cities: the two invasions
+		// whose defeat is itself an ending.
+		internal Player? InvaderOnEarth => _players.FirstOrDefault(p => p is not null && PlayerNumber(p) != 0
+			&& (p.Civilization is Civilizations.Federation || p.Civilization is Civilizations.TheOthers)
+			&& p.Cities.Length > 0);
 
 		private void FinishGame(string victory)
 		{
@@ -6293,7 +6314,17 @@ namespace CivOne
 					continue;
 				}
 				IUnit occupier = tile.Units.FirstOrDefault(u => u.Owner != kv.Value);
-				if (occupier is null) continue;
+				if (occupier is null)
+				{
+					// A fallen civilization's camp comes free (the user, Nov 2026): it paid
+					// nobody, yet it barred every Settlers (CanCampOn) and every AI camp search,
+					// and only a unit that happened to stop on it could lift the flag. Found as a
+					// Roman camp long after Rome. Unoccupied only: one standing on it seizes it,
+					// below. Barbarians never fall (Player.IsDestroyed), so theirs stay.
+					if (GetPlayer(kv.Value) is not Player owner || owner.IsDestroyed())
+						ResourceCamps.Remove(kv.Key);
+					continue;
+				}
 
 				byte oldOwner = kv.Value;
 				ResourceCamps[kv.Key] = occupier.Owner;

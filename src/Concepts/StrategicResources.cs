@@ -45,7 +45,6 @@ namespace CivOne.Concepts
 		private static readonly string[] _page2 =
 		{
 			"Exactly what wants what:",
-			"",
 			"COPPER: Phalanx, Chariot, Catapult,",
 			"Trireme, Mech Inf, Cruise Missile,",
 			"Reaper Drone, Nuclear, Hydro Plant,",
@@ -59,8 +58,10 @@ namespace CivOne.Concepts
 			"Transport.",
 			"",
 			"Mine the tile you work, camp the",
-			"tile you don't. Stand a unit on a",
-			"rival's camp and it is yours.",
+			"tile you don't. A unit on a rival's",
+			"camp at turn's end takes it, war or",
+			"peace; theirs can take yours. A",
+			"fallen civ's camps come free.",
 		};
 
 		public override string[] GetPageText(byte pageNumber) => pageNumber == 1 ? _page1 : _page2;

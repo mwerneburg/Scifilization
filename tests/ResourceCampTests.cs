@@ -116,6 +116,55 @@ namespace CivOne.Tests
 			Assert.Equal(0, g.CampShields(nearer));
 		}
 
+		// ── a fallen civilization's camps ───────────────────────────────────
+
+		private static void TurnRoll(Game g) =>
+			typeof(Game).GetMethod("ProcessResourceCamps", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!
+				.Invoke(g, null);
+
+		// A rival with no cities and no units: fallen.
+		private static Player AFallenRival(Game g)
+		{
+			Player rival = g.Players.First(x => x is not null && g.PlayerNumber(x) != 0 && x != g.HumanPlayer);
+			foreach (IUnit u in g.GetUnits().Where(u => u.Owner == g.PlayerNumber(rival)).ToArray()) g.DisbandUnit(u);
+			Assert.True(rival.IsDestroyed(), "fixture: the rival still stands");
+			return rival;
+		}
+
+		// Its camp comes free at the turn roll, and a Settlers may build there again. A living
+		// civilization's camp beside it is untouched.
+		[Fact]
+		public void AFallenCivilizationsCampComesFree()
+		{
+			var (human, unit) = ASettlerOnCoal(human: true);
+			Game g = Game.Instance;
+			ITile coal = Map.Instance[unit.X, unit.Y];
+			g.DisbandUnit(unit);
+			Player rival = AFallenRival(g);
+			Assert.False(human.IsDestroyed(), "fixture: the human fell too");
+			g.ResourceCamps[(coal.X, coal.Y)] = g.PlayerNumber(rival);
+			g.ResourceCamps[(coal.X + 1, coal.Y)] = g.PlayerNumber(human);
+
+			TurnRoll(g);
+
+			Assert.False(g.ResourceCamps.ContainsKey((coal.X, coal.Y)));
+			Assert.True(Settlers.CanCampOn(coal));
+			Assert.Equal(g.PlayerNumber(human), g.ResourceCamps[(coal.X + 1, coal.Y)]);
+		}
+
+		// One of ours standing on it at the roll seizes it, as from anybody.
+		[Fact]
+		public void AUnitOnAFallenCivilizationsCampTakesIt()
+		{
+			var (human, unit) = ASettlerOnCoal(human: true);
+			Game g = Game.Instance;
+			g.ResourceCamps[(unit.X, unit.Y)] = g.PlayerNumber(AFallenRival(g));
+
+			TurnRoll(g);
+
+			Assert.Equal(g.PlayerNumber(human), g.ResourceCamps[(unit.X, unit.Y)]);
+		}
+
 		// The same order given by the human player. This is the reported failure.
 		[Fact]
 		public void AHumansCampCompletesAfterThreeTurns()
