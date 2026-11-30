@@ -44,6 +44,8 @@ namespace CivOne.Screens
 		private readonly ICivilopedia[] _pages = null!;
 		private readonly ICivilopedia _singlePage = null!;
 		private readonly bool _discovered;
+		// How the advance came: research discovers it; trade, theft, capture and huts do not.
+		private readonly string _how = "Discovered";
 
 		// True only when this Civilopedia was opened as a tech-discovery notification
 		// (ProcessScience does this). Autopilot uses this to distinguish auto-dismissable
@@ -160,7 +162,7 @@ namespace CivOne.Screens
 			this.DrawText(GetCategory().ToUpper(), 0, CassetteTheme.PHOS_DIM, Width / 2, 4, TextAlign.Center)
 				.DrawText(_singlePage.Name, 0, CassetteTheme.PHOS_GLOW, Width / 2, 14, TextAlign.Center);
 			if (_pageNumber == 2 && _discovered)
-				this.DrawText("(Discovered)", 0, CassetteTheme.INK_MID, Width / 2, 21, TextAlign.Center);
+				this.DrawText($"({_how})", 0, CassetteTheme.INK_MID, Width / 2, 21, TextAlign.Center);
 		}
 
 		private void DrawSinglePage()
@@ -517,10 +519,11 @@ namespace CivOne.Screens
 			_pages = pages;
 		}
 
-		public Civilopedia(ICivilopedia page, bool discovered = false, bool icon = true) : base(MouseCursor.Pointer)
+		public Civilopedia(ICivilopedia page, bool discovered = false, bool icon = true, string how = "Discovered") : base(MouseCursor.Pointer)
 		{
 			using Palette pal = BuildPalette(); Palette = pal;
 			_discovered = discovered;
+			_how = how;
 			_singlePage = page;
 			if (!Game.CivilopediaText) _pageNumber++;
 		}

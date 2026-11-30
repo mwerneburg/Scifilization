@@ -17,6 +17,7 @@ namespace CivOne.Tasks
 		private readonly IAdvance _advance;
 		private readonly Player _player;
 		private readonly bool _human;
+		private readonly string _how;
 		
 		private void CivilopediaClosed(object sender, EventArgs args)
 		{
@@ -43,13 +44,16 @@ namespace CivOne.Tasks
 				GameTask.Enqueue(new TechSelect(_player));
 			}
 
-			Screens.Civilopedia civilopedia = new Screens.Civilopedia(_advance, discovered: true);
+			Screens.Civilopedia civilopedia = new Screens.Civilopedia(_advance, discovered: true, how: _how);
 			civilopedia.Closed += CivilopediaClosed;
 			Common.AddScreen(civilopedia);
 		}
 
-		public GetAdvance(Player player, IAdvance advance)
+		// `how` labels the page the human sees: "Traded", "Stolen"... Research has its own path
+		// (ProcessScience) and is the only one that says "Discovered" (playtest, Nov 30 2026).
+		public GetAdvance(Player player, IAdvance advance, string how)
 		{
+			_how = how;
 			_advance = advance;
 			_player = player;
 			_human = (Human == player);

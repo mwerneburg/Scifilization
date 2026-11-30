@@ -249,7 +249,7 @@ namespace CivOne.Units
 					if (advance is not null)
 					{
 						// Steal technology — notify if the human is involved on either side
-						GameTask task = new Tasks.GetAdvance(Player, advance);
+						GameTask task = new Tasks.GetAdvance(Player, advance, "Stolen");
 						task.Done += (s, a) =>
 						{
 							target.TechStolen = true;

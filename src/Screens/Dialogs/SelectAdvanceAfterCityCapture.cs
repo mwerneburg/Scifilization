@@ -28,7 +28,7 @@ namespace CivOne.Screens.Dialogs
 
 		private void Steal(IAdvance advance)
 		{
-			GameTask.Enqueue(new Tasks.GetAdvance(_player, advance));
+			GameTask.Enqueue(new Tasks.GetAdvance(_player, advance, "Captured"));
 			Cancel();
 		}
 

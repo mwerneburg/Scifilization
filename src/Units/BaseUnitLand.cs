@@ -168,7 +168,7 @@ namespace CivOne.Units
 						for (int i = 0; i < 1000; i++)
 						{
 							if (!available.Any(a => a.Id == (advanceId + i) % 72)) continue;
-							GameTask.Enqueue(new GetAdvance(Game.Instance.CurrentPlayer, available.First(a => a.Id == (advanceId + i) % 72)));
+							GameTask.Enqueue(new GetAdvance(Game.Instance.CurrentPlayer, available.First(a => a.Id == (advanceId + i) % 72), "From ancient scrolls"));
 							break;
 						}
 					}, "You have discovered", "scrolls of ancient wisdom.");

@@ -464,7 +464,7 @@ namespace CivOne.Screens
 				{
 					CloseMenus();
 					_enemy.AddAdvance(pendingGive, false);
-					GameTask.Enqueue(new GetAdvance(Human, captured));
+					GameTask.Enqueue(new GetAdvance(Human, captured, "Traded"));
 					SetResponse(FaceState.Smiling,
 						$"We offer {captured.Name}",
 						$"in exchange for {pendingGive.Name}.",

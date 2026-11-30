@@ -76,7 +76,7 @@ namespace CivOne.Screens.Dialogs
 			}
 			else
 			{
-				GameTask task = new Tasks.GetAdvance(_diplomat.Player, advance);
+				GameTask task = new Tasks.GetAdvance(_diplomat.Player, advance, "Stolen");
 
 				task.Done += (s1, a1) =>
 				{
