@@ -6313,6 +6313,15 @@ namespace CivOne
 					ResourceCamps.Remove(kv.Key);
 					continue;
 				}
+				// A camp whose deposit is gone is struck too: warming turns desert to plains and
+				// forest to swamp, Settlers drain swamps, and the flag stayed on bare ground. It
+				// still shipped the tile's shields, and seizing it read "the none camp" (playtest,
+				// Dec 2026). Settlers cannot camp there (CanCampOn), so neither can a flag stay.
+				if (ResourceAt(tile) == StrategicResource.None)
+				{
+					ResourceCamps.Remove(kv.Key);
+					continue;
+				}
 				IUnit occupier = tile.Units.FirstOrDefault(u => u.Owner != kv.Value);
 				if (occupier is null)
 				{

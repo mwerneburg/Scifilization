@@ -142,14 +142,17 @@ namespace CivOne.Tests
 			g.DisbandUnit(unit);
 			Player rival = AFallenRival(g);
 			Assert.False(human.IsDestroyed(), "fixture: the human fell too");
+			// The human's camp sits on another deposit: one on bare ground is struck regardless.
+			ITile other = Enumerable.Range(20, 4).SelectMany(y => Enumerable.Range(25, 15).Select(x => Map.Instance[x, y]))
+				.First(t => t != coal && Game.ResourceAt(t) != StrategicResource.None);
 			g.ResourceCamps[(coal.X, coal.Y)] = g.PlayerNumber(rival);
-			g.ResourceCamps[(coal.X + 1, coal.Y)] = g.PlayerNumber(human);
+			g.ResourceCamps[(other.X, other.Y)] = g.PlayerNumber(human);
 
 			TurnRoll(g);
 
 			Assert.False(g.ResourceCamps.ContainsKey((coal.X, coal.Y)));
 			Assert.True(Settlers.CanCampOn(coal));
-			Assert.Equal(g.PlayerNumber(human), g.ResourceCamps[(coal.X + 1, coal.Y)]);
+			Assert.Equal(g.PlayerNumber(human), g.ResourceCamps[(other.X, other.Y)]);
 		}
 
 		// One of ours standing on it at the roll seizes it, as from anybody.
@@ -163,6 +166,20 @@ namespace CivOne.Tests
 			TurnRoll(g);
 
 			Assert.Equal(g.PlayerNumber(human), g.ResourceCamps[(unit.X, unit.Y)]);
+		}
+
+		// The deposit goes (here the hill becomes grassland, as warming or a Settlers' work can
+		// do), and the camp goes with it at the roll, though one of ours stands on it.
+		[Fact]
+		public void ACampWhoseDepositIsGoneIsStruck()
+		{
+			var (g, human, coal) = AHumanCoalCamp();
+			Map.Instance.ChangeTileType(coal.X, coal.Y, Terrain.Grassland1);
+			Assert.Equal(StrategicResource.None, Game.ResourceAt(Map.Instance[coal.X, coal.Y]));
+
+			TurnRoll(g);
+
+			Assert.False(g.ResourceCamps.ContainsKey((coal.X, coal.Y)));
 		}
 
 		// The same order given by the human player. This is the reported failure.
