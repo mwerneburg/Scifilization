@@ -409,7 +409,13 @@ namespace CivOne
 			_futureTechs * 5 +                       // 5 pts per future tech
 			ExplorationCredits / 10 +                // 1 pt per 10 tiles first explored
 			ColonyCredits +                          // the refugee fleet, scored on its spread
+			Game.Instance.MilitaryStrength(this) / ShieldsPerMilitaryPoint +
 			_milestoneScore;                         // narrative milestone bonuses
+
+		// 1 pt per 100 shields of arms: the rate a wonder pays (4 pts for ~400 shields), so an
+		// army buys score no faster than a monument does, and it scales with the game where a
+		// fixed cap would not (scores run from tens early to thousands by the 1900s).
+		internal const int ShieldsPerMilitaryPoint = 100;
 
 		// The Olvir came here to survive, not to raise monuments. They build no wonders and
 		// research little, so every other term in Score reads a thirty-five-city diaspora

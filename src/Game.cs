@@ -158,6 +158,8 @@ namespace CivOne
 		// reads to gauge progress has to be the quantity the check actually uses.
 		private readonly List<int[]> _outputHistory = new();
 		internal IReadOnlyList<int[]> OutputHistory => _outputHistory;
+		private readonly List<int[]> _militaryHistory = new();
+		internal IReadOnlyList<int[]> MilitaryHistory => _militaryHistory;
 
 		internal void RecordScoreSnapshot()
 		{
@@ -180,6 +182,7 @@ namespace CivOne
 			// correctness — the rule cannot read a stale figure either way.
 			foreach (Player p in _players) p?.RecordPeakPopulace();
 			_outputHistory.Add(Snapshot(GrossOutput));
+			_militaryHistory.Add(Snapshot(MilitaryStrength));
 		}
 
 		// True once the satellite-coverage intelligence report has fired
@@ -4061,6 +4064,20 @@ namespace CivOne
 		}
 
 		internal IUnit[] GetUnits() => _units.ToArray();
+
+		// Military strength: the shields standing in a civilization's armed units, so a Fusion
+		// Infantry (60) counts three Phalanxes (20). Unarmed units (Settlers, Caravans,
+		// Diplomats, Transports) are not arms. Scored in Player.Score and graphed on the score
+		// report's military page (Dec 2026).
+		// ponytail: a scan of every unit per call; cache per turn if Score shows up in turn timings.
+		internal int MilitaryStrength(Player p)
+		{
+			byte owner = PlayerNumber(p);
+			int shields = 0;
+			foreach (IUnit u in _units)
+				if (u.Owner == owner && u.Attack > 0) shields += u.Price * 10;
+			return shields;
+		}
 
 		internal void UpdateResources(ITile tile, bool ownerCities = true)
 		{

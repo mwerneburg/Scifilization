@@ -49,13 +49,16 @@ namespace CivOne.Screens.Reports
 		// moves every turn. Output is here because the economic victory is otherwise unreadable
 		// from inside a game: Pax Mercatoria wants Game.EconomicLeadMargin times the next economy for
 		// EconomicHoldTurns turns and nothing on any screen said what your share was.
-		private enum Page { Score, Culture, Output }
+		// Military is the fourth: the shields standing in each civ's armed units, which the
+		// score counts at Player.ShieldsPerMilitaryPoint (Dec 2026).
+		private enum Page { Score, Culture, Output, Military }
 		private Page _page = Page.Score;
 
 		private string PageTitle => _page switch
 		{
 			Page.Culture => "CULTURE PER HEAD",
 			Page.Output  => "ECONOMIC OUTPUT",
+			Page.Military => "MILITARY STRENGTH",
 			_            => "CIVILIZATION SCORE",
 		};
 
@@ -74,6 +77,7 @@ namespace CivOne.Screens.Reports
 		{
 			Page.Culture => Game.CulturePerHeadHistory(),
 			Page.Output  => Game.OutputHistory,
+			Page.Military => Game.MilitaryHistory,
 			_            => Game.ScoreHistory,
 		};
 
@@ -92,6 +96,7 @@ namespace CivOne.Screens.Reports
 			// directly above it.
 			Page.Culture => (int)Game.CulturalDensity(p, Game.CulturalWorldAverageNow()),
 			Page.Output  => Game.GrossOutputOf(p),
+			Page.Military => Game.MilitaryStrength(p),
 			_            => p.Score,
 		};
 
@@ -403,6 +408,7 @@ namespace CivOne.Screens.Reports
 			bool InTheRunning(Player p)
 			{
 				if (_page == Page.Score) return true;
+				if (_page == Page.Military) return true;   // no victory to be out of: greys nobody
 				if (Game.CannotClaimStreakVictory(p)) return false;
 				if (_page == Page.Output)
 					return p.HasAdvance<Advances.Banking>();
@@ -714,7 +720,8 @@ namespace CivOne.Screens.Reports
 		{
 			if (args.Key == Key.Tab)
 			{
-				_page  = _page == Page.Score ? Page.Culture : _page == Page.Culture ? Page.Output : Page.Score;
+				_page  = _page == Page.Score ? Page.Culture : _page == Page.Culture ? Page.Output
+				       : _page == Page.Output ? Page.Military : Page.Score;
 				_dirty = true;
 				return true;
 			}
