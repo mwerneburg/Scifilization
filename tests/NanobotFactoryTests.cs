@@ -34,6 +34,25 @@ namespace CivOne.Tests
 			Assert.Contains(lines, l => l.Contains("memorial"));
 		}
 
+		// "Decommissioned ... a memorial" read as the end of it, and the goo under the city
+		// tile is drawn over by the city (reported Dec 2 2026). The last word is the clock
+		// and the cure.
+		[Fact]
+		public void TheLastNoticeSaysTheTideIsStillComingAndHowToStopIt()
+		{
+			Sim.NewGame(width: 80, height: 50);
+			Sim.ClearTasks();
+
+			Game.Instance.AnnounceGreyGoo("Ur");
+
+			string[] lines = Sim.PendingMessageLines();
+			int memorial = System.Array.FindIndex(lines, l => l.Contains("memorial"));
+			string after = string.Join(" ", lines.Skip(memorial + 1));
+			Assert.Contains("Ur falls in 10 turns", after);
+			Assert.Contains("SETTLERS", after);
+			Assert.Contains("NUCLEAR", after);
+		}
+
 		// Pinned phrases, like CursedWonderFlavourTests: the cure, stated where a player can find it.
 		[Theory]
 		[InlineData("SETTLERS")]

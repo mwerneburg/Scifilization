@@ -5818,6 +5818,14 @@ namespace CivOne
 				"to those who died, and a warning",
 				"to temper our faith in",
 				"advanced technology."));
+			// The memorial notice reads like an ending, and the goo under the city tile is hidden
+			// by the city, so a player took the curse for resolved (Dec 2 2026). Say what is
+			// still coming and how to stop it.
+			GameTask.Enqueue(Message.Newspaper(null!, "The tide is still spreading.",
+				$"{city} falls in 10 turns; the",
+				"tide doubles every 5. SETTLERS",
+				"can CLEAN POLLUTION from it;",
+				"a NUCLEAR strike clears it all."));
 		}
 
 		// Every 5 turns the front doubles: N tiles claim N adjacent land tiles.
