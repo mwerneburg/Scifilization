@@ -4069,6 +4069,21 @@ namespace CivOne
 		// Infantry (60) counts three Phalanxes (20). Unarmed units (Settlers, Caravans,
 		// Diplomats, Transports) are not arms. Scored in Player.Score and graphed on the score
 		// report's military page (Dec 2026).
+		// The human's battles by opponent civilization id (not slot: a slot can change hands):
+		// [won, lost], whether attacking or defending. One entry per combat roll, so each
+		// round of a bomber's raid counts. Read by the Military Advisor's battle record.
+		internal readonly Dictionary<int, int[]> BattleRecord = new();
+
+		internal void RecordBattle(IUnit attacker, IUnit defender, bool attackerWon)
+		{
+			byte human = PlayerNumber(HumanPlayer);
+			if (attacker.Owner == defender.Owner || (attacker.Owner != human && defender.Owner != human)) return;
+			bool weAttacked = attacker.Owner == human;
+			int foe = GetPlayer(weAttacked ? defender.Owner : attacker.Owner).Civilization.Id;
+			if (!BattleRecord.TryGetValue(foe, out int[]? r)) BattleRecord[foe] = r = new int[2];
+			r[weAttacked == attackerWon ? 0 : 1]++;
+		}
+
 		// ponytail: a scan of every unit per call; cache per turn if Score shows up in turn timings.
 		internal int MilitaryStrength(Player p)
 		{

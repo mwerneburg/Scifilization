@@ -429,6 +429,7 @@ namespace CivOne
 					PopulaceHistory      = _populaceHistory.Select(s => s.ToList()).ToList(),
 					OutputHistory        = _outputHistory.Select(s => s.ToList()).ToList(),
 					MilitaryHistory      = _militaryHistory.Select(s => s.ToList()).ToList(),
+					BattleRecord         = BattleRecord.Select(kv => new[] { kv.Key, kv.Value[0], kv.Value[1] }).ToList(),
 					ReplayData           = replay,
 					Transmissions        = Transmissions.Select(t => new CosTransmission { Type = t.Type, Year = t.Year }).ToList(),
 					GuideNotes           = GuideNotesShown.Select(n => n.ToString()).ToList()
@@ -819,6 +820,9 @@ namespace CivOne
 			if (g.MilitaryHistory is not null)
 				foreach (var entry in g.MilitaryHistory)
 					_militaryHistory.Add(entry.ToArray());
+			if (g.BattleRecord is not null)
+				foreach (int[] b in g.BattleRecord)
+					if (b.Length == 3) BattleRecord[b[0]] = new[] { b[1], b[2] };
 
 			// Exploration credits
 			if (!string.IsNullOrEmpty(g.FirstExplorer))

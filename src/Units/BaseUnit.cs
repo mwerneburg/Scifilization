@@ -303,6 +303,7 @@ namespace CivOne.Units
 			}
 
 			if (attackUnit.Class == UnitClass.Water) DecisionLogger.LogSeaFight(attackUnit, defendUnit, win);
+			Game.RecordBattle(attackUnit, defendUnit, win);
 
 			// 50% chance to award veteran status to the winner
 			if (Common.Random.Next(100) < 50)
