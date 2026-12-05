@@ -2664,9 +2664,11 @@ namespace CivOne
 		// ambitions, no goals. If goal-directed behaviour is ever wanted, it reads this
 		// rather than being tangled into it.
 		//
-		// Not persisted: AI instances are rebuilt at runtime and hold no saved state, so a
-		// reloaded game re-surveys. That is consistent with the rest of the class and costs
-		// only the first scan back.
+		// Saved with the player since Dec 2026 (CosPlayer.ColonySites). It was not, on the
+		// theory that a reloaded game re-surveys for the cost of one scan; in practice every
+		// load forgot every charted site, and on game d0eb0753's turn-421 save no AI civ knew
+		// a single one, so no colonist was ever called up. The claim is not saved: a hull's
+		// identity does not survive a load, so the claim lapses and is made again.
 		private sealed class ColonySite
 		{
 			public int X, Y;
@@ -2697,6 +2699,22 @@ namespace CivOne
 			foreach (var key in _colonyRegister.Keys.ToArray())
 				if (!StillViable(_colonyRegister[key])) _colonyRegister.Remove(key);
 			return _colonyRegister.Count;
+		}
+
+		internal List<int[]> ColonySiteEntries() =>
+			_colonyRegister.Values.Select(c => new[] { c.X, c.Y, c.Score, c.SurveyedTurn }).ToList();
+
+		// The continent is read from the map, not the save: ids are recomputed on load.
+		internal void RestoreColonySites(IEnumerable<int[]> entries)
+		{
+			foreach (int[] e in entries)
+			{
+				if (e is null || e.Length != 4 || Map[e[0], e[1]] is not ITile tile) continue;
+				_colonyRegister[(e[0], e[1])] = new ColonySite
+				{
+					X = e[0], Y = e[1], Continent = tile.ContinentId, Score = e[2], SurveyedTurn = e[3]
+				};
+			}
 		}
 
 		private void RecordColonySite(ITile tile, int score)
@@ -4350,6 +4368,15 @@ namespace CivOne
 							if (pier is not null) { unit.Goto = new Point(pier.X, pier.Y); return; }
 						}
 					}
+
+					// Tried and reverted, Dec 2026: an empty hull, with a colonist wanted, waiting in
+					// the port nearest our settlers instead of exploring. The call-up (AI.cs) only
+					// sends a settler to a hull docked within 8, and empty hulls are usually away, so
+					// it looked like the missing link; on seed 101 the island civs did land more
+					// (Japanese 2 -> 6 overseas, Maori 0 -> 2 at turn 400). Over seeds 101/202/303 to
+					// turn 450 on Epic Earth it did not pay: overseas cities 44 -> 40, AI trade
+					// 47,522 -> 42,016, advances 1642 -> 1518, wonders 112 -> 97. Hulls in port do
+					// not chart, and charting is worth more than the colonies they would carry.
 				}
 
 				if (SeaPrey(unit) is ITile prey)

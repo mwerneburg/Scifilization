@@ -311,6 +311,9 @@ namespace CivOne.Persistence
 		// Mutual-defense-pact countdowns: same shape. Kept symmetric between the
 		// two signatories. Absent or empty on saves predating defense pacts.
 		public List<CosCountdown> DefensePact { get; set; } = null!;
+		// The AI's colony register (AI.Strategy): overseas sites its ships have surveyed, as
+		// { x, y, score, surveyedTurn }. Absent on saves before Dec 2026 and for civs with none.
+		public List<int[]>? ColonySites { get; set; }
 	}
 
 	public class CosTribute

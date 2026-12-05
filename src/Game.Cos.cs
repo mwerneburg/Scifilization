@@ -253,6 +253,7 @@ namespace CivOne
 				                   .Where(e => e.Value > 0 && e.Key < playerCount && _players[e.Key] is not null)
 				                   .Select(e => new CosCountdown { Player = e.Key, Turns = e.Value })
 				                   .ToList(),
+					ColonySites      = AI.Existing(player)?.ColonySiteEntries() is { Count: > 0 } sites ? sites : null,
 					CityNamesSkipped = player.CityNamesSkipped,
 					Anarchy          = player.AnarchyTurnsLeft != 0 ? (int?)player.AnarchyTurnsLeft : null,
 					Visibility       = PackVisibility(vis),
@@ -462,6 +463,7 @@ namespace CivOne
 				var cos  = CosSerializer.Deserialize(text);
 				AI.ResetInstances();   // see AI._instances: keyed by a slot index, not identity
 				_instance = new Game(cos);
+				_instance.RestoreColonyRegisters(cos);
 				_instance.FixDomeAssignmentsIfNeeded();
 				_instance.GiveTheHumanADomePieceIfNeeded();
 				_instance.RepickAiCityTiles();
@@ -1171,6 +1173,14 @@ namespace CivOne
 		// specific tiles, and we don't want to override those choices.
 		// Called from LoadCos after _instance is set: ResetResourceTiles() refills via
 		// SetResourceTiles(), which is a no-op while Game.Started is false.
+		// After _instance is set: an AI reads the map through it.
+		private void RestoreColonyRegisters(CosFile cos)
+		{
+			for (int i = 0; i < _players.Count && i < cos.Players.Count; i++)
+				if (_players[i] is Player p && cos.Players[i].ColonySites is { Count: > 0 } sites)
+					AI.Instance(p).RestoreColonySites(sites);
+		}
+
 		private void RepickAiCityTiles()
 		{
 			byte humanIdx = PlayerNumber(HumanPlayer!);

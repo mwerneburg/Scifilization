@@ -1242,6 +1242,8 @@ namespace CivOne
 		// Called wherever the Game singleton is replaced. See above for why this is not
 		// optional.
 		internal static void ResetInstances() => _instances.Clear();
+		// Without creating one: saving must not conjure an AI for a player that has none.
+		internal static AI? Existing(Player player) => _instances.TryGetValue(player, out AI? ai) ? ai : null;
 		internal static AI Instance(Player player)
 		{
 			if (_instances.ContainsKey(player))
