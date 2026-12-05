@@ -306,7 +306,7 @@ namespace CivOne
 
 		// What the map tile last showed for this city, so a change can be noticed.
 		//
-		// The city-size numeral on the map is drawn in four colours — red rioting, yellow cursed, cream
+		// The city-size numeral on the map is drawn in five colours — red rioting, cyan starving, yellow cursed, cream
 		// celebrating, amber otherwise (Icons.CityNumeralColour) — but it is baked into the
 		// city's 16x16 icon when the TILE is rendered. Nothing repainted the tile when a city
 		// changed state, so the numeral stayed whatever it was until something else forced a
@@ -320,10 +320,16 @@ namespace CivOne
 		private bool? _shownDisorder;
 		private bool? _shownCelebrating;
 		private bool? _shownPlay;
+		private bool? _shownStarving;
 
 		// The King in Yellow, as the player's own map shows it (Icons.CityNumeralColour).
 		// Rivals' cities are left out: the news of them does not always reach the player.
 		internal bool SeenThePlay => Player == Human && Game.Instance.YellowCities.Contains((X, Y));
+
+		// Eating more than it grows: the store drains, then a citizen starves each turn it is
+		// empty, and a size-1 city starves away (Opis, Dec 2026, under a Settler it could not
+		// feed). The player's own cities only, like the play: a call to act, not intelligence.
+		internal bool Starving => Player == Human && FoodIncome < 0;
 
 		// Has what this city LOOKS like changed since the last time anyone asked? Records the
 		// new appearance as a side effect, so the answer is true exactly once per change.
@@ -338,10 +344,13 @@ namespace CivOne
 			bool disorder = IsInDisorder;
 			bool celebrating = WasWeLoveKing;
 			bool play = SeenThePlay;
-			if (_shownDisorder == disorder && _shownCelebrating == celebrating && _shownPlay == play) return false;
+			bool starving = Starving;
+			if (_shownDisorder == disorder && _shownCelebrating == celebrating && _shownPlay == play
+			    && _shownStarving == starving) return false;
 			_shownDisorder = disorder;
 			_shownCelebrating = celebrating;
 			_shownPlay = play;
+			_shownStarving = starving;
 			return true;
 		}
 

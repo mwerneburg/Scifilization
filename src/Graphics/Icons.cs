@@ -340,6 +340,9 @@ namespace CivOne.Graphics
 		//   SIGN      the King in Yellow, in the player's own city: it needs a Cathedral, and
 		//             nothing else on the map says which city saw the play. Above the
 		//             celebration because it asks the player to act.
+		//   CYAN      starving, the player's own city: food income below zero. Under the riot
+		//             because a rioting city adds no food at all, so it cannot starve that turn;
+		//             over the play because a famine costs a citizen a turn (Dec 2026).
 		//   INK_HIGH  We Love the King Day. Bright cream against the amber field, so a
 		//             flourishing city reads at a glance the way a rioting one does.
 		//   PHOS      the ordinary amber.
@@ -348,6 +351,7 @@ namespace CivOne.Graphics
 		// in two places and the celebration colour in none.
 		internal static byte CityNumeralColour(City city)
 			=> city.IsInDisorder    ? CassetteTheme.ALERT
+			 : city.Starving        ? CassetteTheme.CYAN
 			 : city.SeenThePlay     ? CassetteTheme.SIGN
 			 : city.WasWeLoveKing   ? CassetteTheme.INK_HIGH
 			 :                        CassetteTheme.PHOS;
@@ -385,7 +389,7 @@ namespace CivOne.Graphics
 				.FillRectangle(11, 1, 3, 2, CassetteTheme.INK_MID)  // right merlon
 				.FillRectangle(3, 3, 11, 1, CassetteTheme.INK_MID); // base wall
 
-			// See CityNumeralColour: red rioting, yellow cursed, cream celebrating, amber otherwise.
+			// See CityNumeralColour: red rioting, cyan starving, yellow cursed, cream celebrating, amber otherwise.
 			byte numCol = CityNumeralColour(city);
 			output.DrawText($"{city.Size}", (smallFont ? 1 : 0), numCol, 8, 6, TextAlign.Center);
 

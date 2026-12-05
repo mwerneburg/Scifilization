@@ -7,6 +7,7 @@
 // colour existed in neither: there was no single place to add it.
 //
 //   ALERT     rioting
+//   CYAN      starving, the player's own city (Dec 2026: Opis starved away unnoticed)
 //   INK_HIGH  We Love the King Day — palette index 8, #f4e6c8, bright cream
 //   PHOS      the ordinary amber
 //
@@ -99,6 +100,77 @@ namespace CivOne.Tests
 			byte rioting = Icons.CityNumeralColour(c);
 
 			Assert.Equal(3, new[] { calm, celebrating, rioting }.Distinct().Count());
+		}
+
+		// Turn its fields to tundra: one food a tile cannot feed six.
+		private static City AStarvingCity()
+		{
+			City c = ACity();
+			for (int y = 23; y <= 27; y++)
+			for (int x = 38; x <= 42; x++)
+				Map.Instance.ChangeTileType(x, y, Terrain.Tundra);
+			c.InvalidateCache();
+			Assert.True(c.FoodIncome < 0, $"fixture: food income {c.FoodIncome}");
+			return c;
+		}
+
+		[Fact]
+		public void AStarvingCityIsCyan()
+		{
+			City c = AStarvingCity();
+			Assert.False(c.IsInDisorder, "fixture: this city should be calm");
+
+			Assert.Equal(CassetteTheme.CYAN, Icons.CityNumeralColour(c));
+		}
+
+		// A rioting city adds no food at all (City's turn: `Food += inDisorder ? 0 : ...`), so
+		// it cannot starve that turn: the riot is the thing to fix first.
+		[Fact]
+		public void DisorderBeatsFamine()
+		{
+			City c = AStarvingCity();
+			c.Size = 20;
+			c.InvalidateCache();
+			Assert.True(c.IsInDisorder && c.FoodIncome < 0, "fixture: rioting and starving");
+
+			Assert.Equal(CassetteTheme.ALERT, Icons.CityNumeralColour(c));
+		}
+
+		// A call to act, like the King in Yellow: a rival's hunger is not the player's to see.
+		[Fact]
+		public void ARivalsStarvingCityStaysAmber()
+		{
+			Sim.NewGame(width: 80, height: 50);
+			Game g = Game.Instance;
+			Player ai = g.Players.First(p => p is not null && p != g.HumanPlayer && p.Civilization is not CivOne.Civilizations.Barbarian);
+			ai.Explore(40, 25, range: 6);
+			for (int y = 23; y <= 27; y++)
+			for (int x = 38; x <= 42; x++)
+				Map.Instance.ChangeTileType(x, y, Terrain.Tundra);
+			Map.Instance.RecalculateContinentsIfDirty();
+			City c = g.AddCity(ai, 0, 40, 25)!;
+			c.Size = 6;
+			c.InvalidateCache();
+			Sim.ClearTasks();
+			Assert.True(c.FoodIncome < 0 && !c.IsInDisorder, "fixture: starving and calm");
+
+			Assert.Equal(CassetteTheme.PHOS, Icons.CityNumeralColour(c));
+		}
+
+		// The numeral is baked into the tile; a famine starting must ask for a repaint.
+		[Fact]
+		public void FamineStartingRepaintsTheTile()
+		{
+			City c = ACity();
+			c.AppearanceChanged();
+			Assert.False(c.AppearanceChanged(), "fixture: nothing has changed yet");
+			for (int y = 23; y <= 27; y++)
+			for (int x = 38; x <= 42; x++)
+				Map.Instance.ChangeTileType(x, y, Terrain.Tundra);
+			c.InvalidateCache();
+			Assert.True(c.FoodIncome < 0, "fixture: starving");
+
+			Assert.True(c.AppearanceChanged());
 		}
 	}
 }
