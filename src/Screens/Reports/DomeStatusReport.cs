@@ -7,6 +7,7 @@
 // You should have received a copy of the CC0 legalcode along with this
 // work. If not, see <http://creativecommons.org/publicdomain/zero/1.0/>.
 
+using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
@@ -66,6 +67,18 @@ namespace CivOne.Screens.Reports
 			return (null, null, false);
 		}
 
+		// The visitors' landfall, once the approach warning has set it (Game.OlvirArrivalTurn,
+		// cleared on arrival). It was only on the World menu's second Dome screen, which went
+		// (the user, Dec 2026); null when no arrival is scheduled.
+		internal static string? ArrivalLine()
+		{
+			Game game = Game.Instance;
+			if (game.OlvirArrivalTurn == 0) return null;
+			int turns = Math.Max(0, (int)game.OlvirArrivalTurn - game.GameTurn);
+			return $"The visitors arrive about {Common.YearString((ushort)game.OlvirArrivalTurn)}: " +
+			       (turns == 1 ? "1 turn away." : $"{turns} turns away.");
+		}
+
 		private void TryInfuse(Enums.Wonder component)
 		{
 			if (Human.Gold < INFUSE_COST) return;
@@ -99,11 +112,23 @@ namespace CivOne.Screens.Reports
 			int fh   = Resources.GetFontHeight(0);
 			int rowH = fh + 6;
 			int top  = 32;
-			int x0   = OX + 4;
-			int bodyW = Width - 8;
+			// Across the whole window. The columns were pixel offsets from the DOS 320 column
+			// while the body ran to the window's edge, so on any wider window the Infuse
+			// column, the screen's one control, drew off the right side (seen Dec 2026).
+			int x0   = 8;
+			int bodyW = Width - 16;
+			int xAssigned = x0 + bodyW * 38 / 100, xProgress = x0 + bodyW * 62 / 100, xInfuse = x0 + bodyW - 36;
 
 			this.DrawCassetteDivider(x0, top, bodyW);
 			top += 4;
+
+			if (ArrivalLine() is string eta)
+			{
+				this.DrawText(eta, 0, CassetteTheme.ALERT, Width / 2, top, TextAlign.Center);
+				top += rowH;
+				this.DrawCassetteDivider(x0, top - 3, bodyW);
+				top += 2;
+			}
 
 			if (Game.Instance.DomeAssignments.Count == 0)
 			{
@@ -116,9 +141,9 @@ namespace CivOne.Screens.Reports
 
 			// Column headers
 			this.DrawText("Component",   0, CassetteTheme.INK_LOW, x0,          top);
-			this.DrawText("Assigned To", 0, CassetteTheme.INK_LOW, x0 + 130,    top);
-			this.DrawText("Progress",    0, CassetteTheme.INK_LOW, x0 + 230,    top);
-			this.DrawText($"Infuse 200{IconGlyphs.Gold}", 0, CassetteTheme.INK_LOW, OX + bodyW - 60, top, TextAlign.Center);
+			this.DrawText("Assigned To", 0, CassetteTheme.INK_LOW, xAssigned,    top);
+			this.DrawText("Progress",    0, CassetteTheme.INK_LOW, xProgress,    top);
+			this.DrawText($"Infuse 200{IconGlyphs.Gold}", 0, CassetteTheme.INK_LOW, xInfuse, top, TextAlign.Center);
 			top += rowH - 2;
 			this.DrawCassetteDivider(x0, top, bodyW);
 			top += 4;
@@ -142,7 +167,7 @@ namespace CivOne.Screens.Reports
 
 				byte nameColour = built ? CassetteTheme.OK : CassetteTheme.INK_HIGH;
 				this.DrawText(ComponentName(w), 0, nameColour, x0, top);
-				this.DrawText(assignedName,     0, CassetteTheme.INK_MID, x0 + 130, top);
+				this.DrawText(assignedName,     0, CassetteTheme.INK_MID, xAssigned, top);
 
 				// Progress
 				string progress;
@@ -164,7 +189,7 @@ namespace CivOne.Screens.Reports
 					progress = "Not started";
 					progressColour = CassetteTheme.INK_LOW;
 				}
-				this.DrawText(progress, 0, progressColour, x0 + 230, top);
+				this.DrawText(progress, 0, progressColour, xProgress, top);
 
 				// Infuse button (only for incomplete AI components)
 				bool canInfuse = !built && city is not null &&
@@ -172,7 +197,7 @@ namespace CivOne.Screens.Reports
 				                 Human.Gold >= INFUSE_COST;
 				string infuseLabel = canInfuse ? "[+50]" : (built ? "—" : "");
 				byte infuseColour  = canInfuse ? CassetteTheme.PHOS_GLOW : CassetteTheme.INK_LOW;
-				this.DrawText(infuseLabel, 0, infuseColour, OX + bodyW - 60, top, TextAlign.Center);
+				this.DrawText(infuseLabel, 0, infuseColour, xInfuse, top, TextAlign.Center);
 
 				_rows.Add(new ComponentRow
 				{
