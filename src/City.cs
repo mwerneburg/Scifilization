@@ -1362,6 +1362,22 @@ namespace CivOne
 			InvalidateCache();
 		}
 
+		// The load-time re-pick (Game.RepickAiCityTiles), keeping the citizens the AI had made
+		// specialists. ResetResourceTiles put every one of them back on a tile, so each load
+		// threw away every AI entertainer, taxman, scientist and artist, and the cities rioted
+		// until the AI's own citizen pass ran after their next production turn: AI disorder
+		// was 12.8% on a session's first turn against 4.8% otherwise (game d0eb0753, Dec 2026).
+		internal void RepickTilesKeepingSpecialists()
+		{
+			Citizen[] kept = _specialists.ToArray();
+			ResetResourceTiles();
+			int keep = Math.Min(kept.Length, _resourceTiles.Count);
+			_resourceTiles.RemoveRange(_resourceTiles.Count - keep, keep);   // greedy order: the worst picks are last
+			_specialists.Clear();
+			_specialists.AddRange(kept);
+			UpdateSpecialists();
+		}
+
 		public void RelocateResourceTile(ITile tile)
 		{
 			if (tile.X == X && tile.Y == Y) return;

@@ -7,10 +7,10 @@
 // 0.7% of all AI tile work, so a civ with no iron in any city radius paid +50% shields on
 // everything needing it (City.ProductionCost) for the rest of the game.
 //
-// The gate is what makes this cheap: Game.HasResource is satisfied by a city working the
-// deposit OR a camp on it, so a camp is worth walking to only for a material the civ does NOT
-// already hold. BestCampSite returns null the moment all three are held, which is most civs
-// most of the game.
+// Game.HasResource is satisfied by a city working the deposit OR a camp on it, so a missing
+// material comes first: it lifts a +50% penalty. Since Dec 2026 a civ holding every material
+// still camps deposits for the shields they ship home, but only ones no city of its own works
+// (the human's 163 camps shipped 372 shields a turn in game d0eb0753; the AI's 72 almost none).
 //
 // Settlers.CanCampOn is shared by the scan and the builder deliberately. The two halves of
 // every other settler job here have drifted apart at least twice — the settle scan against the
@@ -110,16 +110,86 @@ namespace CivOne.Tests
 			Assert.Equal((deposit.X, deposit.Y), (site!.X, site.Y));
 		}
 
-		// ...and a civ that already holds it does not. A second iron deposit removes no
-		// penalty, and this is what keeps the scan inert for most civs most of the game.
+		// ...and a civ that already holds it camps it anyway, for its shields (Dec 2026; this
+		// test used to pin the opposite, when the shields were thought too small to walk for).
 		[Fact]
-		public void ACivThatAlreadyHoldsTheMaterialIgnoresIt()
+		public void ACivThatAlreadyHoldsTheMaterialCampsItForItsShields()
 		{
 			(Game g, Player p, City c, ITile deposit) = AWorldWithADeposit(giveTheCivTheResource: true);
 			IUnit settler = ASettler(g, p, 41, 25);
 			Assert.True(g.HasResource(p, Game.ResourceAt(deposit)), "fixture: the civ should already hold it");
+			Assert.True(deposit.Shield > 0, "fixture: the deposit should yield shields");
+
+			ITile? site = CampSite(p, settler);
+
+			Assert.NotNull(site);
+			Assert.Equal((deposit.X, deposit.Y), (site!.X, site.Y));
+		}
+
+		// A camp on a tile one of our cities works ships nothing (Game.CampShields).
+		[Fact]
+		public void ADepositOurCityWorksIsNotCampedForShields()
+		{
+			(Game g, Player p, City c, ITile deposit) = AWorldWithADeposit(giveTheCivTheResource: true);
+			City near = g.AddCity(p, 1, 44, 25)!;
+			if (!near.ResourceTiles.Contains(deposit))
+			{
+				near.SetResourceTile(near.ResourceTiles.First(t => !(t.X == near.X && t.Y == near.Y)));   // free a citizen
+				near.SetResourceTile(deposit);
+			}
+			Assert.Contains(deposit, near.ResourceTiles);
+			Sim.ClearTasks();
+			IUnit settler = ASettler(g, p, 41, 25);
 
 			Assert.Null(CampSite(p, settler));
+		}
+
+		// Iron held, copper not: the copper hill is sought even with an iron mountain nearer.
+		[Fact]
+		public void AMissingMaterialComesBeforeShields()
+		{
+			(Game g, Player p, City c, ITile copper) = AWorldWithADeposit();
+			ITile iron = AMountainOfIron(g, p, 43, 28, held: true);
+			IUnit settler = ASettler(g, p, 41, 25);
+			Assert.True(Common.DistanceToTile(41, 25, iron.X, iron.Y) < Common.DistanceToTile(41, 25, copper.X, copper.Y),
+				"fixture: the iron should be the nearer");
+
+			ITile? site = CampSite(p, settler);
+
+			Assert.Equal((copper.X, copper.Y), (site!.X, site.Y));
+		}
+
+		// Both held: the richer deposit, not the nearer.
+		[Fact]
+		public void ForShieldsTheRicherDepositWins()
+		{
+			(Game g, Player p, City c, ITile copper) = AWorldWithADeposit(giveTheCivTheResource: true);
+			ITile iron = AMountainOfIron(g, p, 50, 31, held: true);
+			IUnit settler = ASettler(g, p, 41, 25);
+			Assert.True(iron.Shield > copper.Shield, $"fixture: iron {iron.Shield} should out-yield copper {copper.Shield}");
+			Assert.True(Common.DistanceToTile(41, 25, iron.X, iron.Y) > Common.DistanceToTile(41, 25, copper.X, copper.Y),
+				"fixture: the iron should be the farther");
+
+			ITile? site = CampSite(p, settler);
+
+			Assert.Equal((iron.X, iron.Y), (site!.X, site.Y));
+		}
+
+		// An iron mountain at (x, y); held means the civ already has iron from a camp elsewhere.
+		private static ITile AMountainOfIron(Game g, Player p, int x, int y, bool held)
+		{
+			Map.Instance.ChangeTileType(x, y, Terrain.Mountains);
+			((BaseTile)Map.Instance[x, y]).Special = true;
+			if (held)
+			{
+				Map.Instance.ChangeTileType(30, 15, Terrain.Mountains);
+				((BaseTile)Map.Instance[30, 15]).Special = true;
+				g.ResourceCamps[(30, 15)] = g.PlayerNumber(p);
+			}
+			Map.Instance.RecalculateContinentsIfDirty();
+			ITile t = Map.Instance[x, y];
+			Assert.Equal(StrategicResource.Iron, Game.ResourceAt(t));
+			return t;
 		}
 
 		[Fact]

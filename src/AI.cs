@@ -550,9 +550,9 @@ namespace CivOne
 					// Camp-seeking, between founding and gardening. A civ short of iron pays
 					// +50% shields on everything that needs it (City.ProductionCost), which
 					// is worth more than any single irrigated tile — but a new CITY is worth
-					// more than either, and BestCampSite returns null the moment the civ
-					// holds all three materials, so this is inert for most civs most of the
-					// game. See AI.Strategy.BestCampSite.
+					// more than either. Once the civ holds every material it still camps
+					// deposits no city of ours works, for their shields (Dec 2026). See
+					// AI.Strategy.BestCampSite.
 					ITile? camp = BestCampSite(unit);
 
 					// A settler at sea came to found, whatever the home empire's mean size. The
@@ -824,7 +824,15 @@ namespace CivOne
 				// but only if the city still has another defender (or the unit is already in the field).
 				bool lastCityDefender = unit.Tile.City is not null
 					&& unit.Tile.Units.Count(u => u.Role == UnitRole.Defense) <= 1;
-				if (Game.Difficulty == 0 && unit is Militia && !lastCityDefender)
+				// Past the opening a scout has nothing left to find and is only a weariness bill at
+				// home: stood down where it stands (no refund in the field).
+				if (Game.Difficulty == 0 && unit is Militia && !ChieftainOpening
+				    && unit.Tile.City is null && !unit.Tile.IsOcean)
+				{
+					Game.DecommissionUnit(unit);
+					return;
+				}
+				if (ChieftainOpening && unit is Militia && !lastCityDefender)
 				{
 					if (unit.Goto.IsEmpty)
 					{

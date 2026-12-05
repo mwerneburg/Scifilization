@@ -1178,7 +1178,7 @@ namespace CivOne
 			{
 				if (city.Owner == humanIdx) continue;
 				if (city.Size == 0) continue;
-				city.ResetResourceTiles();
+				city.RepickTilesKeepingSpecialists();
 			}
 		}
 

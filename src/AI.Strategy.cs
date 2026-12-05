@@ -648,9 +648,17 @@ namespace CivOne
 
 			double meanSize = cities.Average(c => (double)c.Size);
 			double over = (cities.Length - target) / (double)Math.Max(1, target);
-			double required = 4.0 + (over * 4.0);
+			double required = Math.Min(4.0 + (over * 4.0), MaxFoundingMeanSize);
 			return meanSize >= required;
 		}
+
+		// The bar stops rising here. Uncapped it climbed 4 a city-target past the target, so the
+		// strongest civs were barred while their settlers stood ready: at turn 421 of game
+		// d0eb0753 the Lakota needed mean size 8.0 and had 7.8, the Chinese 11.7 against 11.5,
+		// the Russians 11.4 against 10.9, every settler with a site in reach, while the human
+		// founded 60 cities in 60 turns at mean 7.6 (Dec 2026). Six still keeps out the size-2.5
+		// sprawl the gate exists for, and new size-1 towns pull the mean down, so it settles.
+		internal const double MaxFoundingMeanSize = 6.0;
 
 		// Cheap, per-turn-cached test: is there anywhere a caravan of ours could actually
 		// DELIVER? Mirrors the two rules the delivery path enforces, so the planner cannot
@@ -3131,6 +3139,13 @@ namespace CivOne
 		// finished 750-turn game that came to 0.7% of all AI tile work, so a civ with no iron
 		// in any city radius simply paid the penalty for the rest of the game.
 		//
+		// Dec 2026: the yield half below. "Small" was wrong: a camp ships its tile's shields
+		// home for good and needs no citizen, and the human's 163 camps were shipping 372
+		// shields a turn at turn 415 of game d0eb0753, more than half of China's whole output,
+		// while the AI, which only camped for missing materials, held 72 between twelve civs.
+		// The shuttle risk is what the range, the walkable-continent rule and the one-settler
+		// claim already bound; founding still comes first (AI.cs).
+		//
 		// The payoff is specific and worth stating, because it decides the whole design:
 		// Game.HasResource is satisfied by a city working the deposit OR a camp on it, and
 		// lacking a resource costs +50% shields on anything that needs it
@@ -3154,13 +3169,13 @@ namespace CivOne
 		internal ITile? BestCampSite(IUnit settler)
 		{
 			StrategicResource[] wanted = MissingResources();
-			if (wanted.Length == 0) return null;
 
 			int w = Map.WIDTH, h = Map.HEIGHT;
 			byte me = Game.PlayerNumber(Player);
 			byte from = settler.Tile?.ContinentId ?? MISC_CONTINENT;
-			ITile? best = null;
-			int bestDistance = int.MaxValue;
+			HashSet<ITile> worked = WorkedByUs();
+			ITile? best = null, richest = null;
+			int bestDistance = int.MaxValue, richestShields = 0, richestDistance = int.MaxValue;
 
 			for (int dy = -CampSearchRange; dy <= CampSearchRange; dy++)
 			for (int dx = -CampSearchRange; dx <= CampSearchRange; dx++)
@@ -3170,7 +3185,10 @@ namespace CivOne
 				if (ty < 0 || ty >= h) continue;
 				ITile tile = Map[tx, ty];
 				if (!Settlers.CanCampOn(tile)) continue;
-				if (!wanted.Contains(Game.ResourceAt(tile))) continue;
+				bool needed = wanted.Contains(Game.ResourceAt(tile));
+				// For its shields alone, only a deposit no city of ours works: there a camp
+				// ships nothing (Game.CampShields), and the settler's three turns are lost.
+				if (!needed && (tile.Shield <= 0 || worked.Contains(tile))) continue;
 				// Walkable from here. A deposit across water needs a boat, and a settler that
 				// targets one paces the shoreline instead of working.
 				if (Map.NamedContinent(from) && tile.ContinentId != from) continue;
@@ -3182,9 +3200,32 @@ namespace CivOne
 					continue;
 
 				int distance = Common.DistanceToTile(settler.X, settler.Y, tx, ty);
-				if (distance < bestDistance) { bestDistance = distance; best = tile; }
+				if (needed)
+				{
+					if (distance < bestDistance) { bestDistance = distance; best = tile; }
+				}
+				else if (tile.Shield > richestShields || (tile.Shield == richestShields && distance < richestDistance))
+				{
+					richestShields = tile.Shield; richestDistance = distance; richest = tile;
+				}
 			}
-			return best;
+			// A missing material lifts a +50% penalty, which no single camp's shields match.
+			return best ?? richest;
+		}
+
+		// Tiles our cities work, once a turn: the yield scan asks for every idle settler.
+		// ponytail: rebuilt per turn, not kept in step with every tile change; a camp sited on
+		// a tile a city took up this turn just ships nothing, as a human's would.
+		private HashSet<ITile>? _workedByUs;
+		private int _workedByUsTurn = -1;
+		private HashSet<ITile> WorkedByUs()
+		{
+			if (_workedByUs is null || _workedByUsTurn != Game.GameTurn)
+			{
+				_workedByUs = new HashSet<ITile>(Player.Cities.SelectMany(c => c.ResourceTiles));
+				_workedByUsTurn = Game.GameTurn;
+			}
+			return _workedByUs;
 		}
 
 		private enum Pass { Farm, Mine, Rail }
@@ -4855,6 +4896,13 @@ namespace CivOne
 
 		// ── production helpers ─────────────────────────────────────────────────
 
+		// Chieftain's Militia screen, and its Militia scouting the fog (AI.cs), are an OPENING:
+		// they last while Militia is the best defender we can raise. They used to last all game:
+		// at turn 415 of game d0eb0753 Militia were still 17% of AI build choices, 652 had been
+		// built and scrapped, the Lakota paid ~88 shields a turn to keep theirs, and the ones out
+		// scouting billed their Democratic home cities war weariness (Dec 2026).
+		internal bool ChieftainOpening => Game.Difficulty == 0 && BestDefender() is Militia;
+
 		private IProduction BestDefender()
 		{
 			if (Player.HasAdvance<LaborUnion>())    return new MechInf();
@@ -5300,7 +5348,7 @@ namespace CivOne
 				int  chMilitia  = Game.GetUnits().Count(u => u.Owner == chId && u is Militia);
 				int  chSettlers = Game.GetUnits().Count(u => u.Owner == chId && u is Settlers);
 				// Four to a city, counted empire-wide, so one city could fill past the trim (AI.cs).
-				if (chMilitia < chCities * 4 && !GarrisonFull(city)) Consider(new Militia());
+				if (ChieftainOpening && chMilitia < chCities * 4 && !GarrisonFull(city)) Consider(new Militia());
 				if (CanAffordSettler(city, 4) && chSettlers < Math.Max(1, chCities / 2)) Consider(new Settlers());
 				if (!city.HasBuilding<Temple>()) Consider(new Temple());
 			}
