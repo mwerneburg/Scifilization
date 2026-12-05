@@ -95,6 +95,28 @@ namespace CivOne.Units
 
 		internal const int WonderShields = 50;
 
+		// The city of `owner` building one of its assigned Dome parts, if any is under way.
+		internal static City? DomeBuildCity(Player owner) => owner.Cities.FirstOrDefault(c =>
+			c.CurrentProduction is IDomeComponent part && !Game.Instance.WonderBuilt((IWonder)part)
+			&& Game.Instance.GetDomeAssignments(owner).Contains((Wonder)((IWonder)part).Id));
+
+		// A caravan sent to help another civ's Dome part. It used to add its shields to
+		// whatever the city it reached was building, so one delivered to any city but the
+		// part's own fed a granary and the Dome never moved (the user, Dec 2026). The
+		// shields now go to the city building the part, wherever the caravan arrives.
+		public static void AssistDome(IUnit unit, City city)
+		{
+			City? site = DomeBuildCity(city.Player);
+			if (site is null) return;
+			site.Shields += WonderShields;
+			Game.Instance.DisbandUnit(unit);
+			GameTask.Insert(Message.General(
+				$"Caravan from {unit.Home?.Name ?? "the field"}",
+				$"delivers {WonderShields} shields to the",
+				$"{((ICivilopedia)site.CurrentProduction).Name}",
+				$"in {site.Name}."));
+		}
+
 		public static void HelpBuildWonder(IUnit unit, City city)
 		{
 			city.Shields += WonderShields;

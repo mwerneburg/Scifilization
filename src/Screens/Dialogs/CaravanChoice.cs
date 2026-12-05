@@ -46,9 +46,15 @@ namespace CivOne.Screens.Dialogs
 			Destroy();
 		}
 
+		private void AssistDome(object sender, EventArgs args)
+		{
+			CaravanActions.AssistDome(_unit, _city);
+			Destroy();
+		}
+
 		private bool IsOwnCity  => _city.Owner == _unit.Owner;
-		private bool IsForeignDome => !IsOwnCity && Game.Instance.GetDomeAssignments(Game.GetPlayer(_city.Owner))
-			.Any(w => !Game.Instance.WonderBuilt(Game.DomeFiveComponents.First(c => (CivOne.Enums.Wonder)c.Id == w)));
+		// Only while one of their Dome parts is actually being built: that is where the shields go.
+		private bool IsForeignDome => !IsOwnCity && CaravanActions.DomeBuildCity(Game.GetPlayer(_city.Owner)) is not null;
 		private bool ShowHelpWonder => IsOwnCity && _city.CurrentProduction is IWonder;
 
 		private bool AllowEstablishTradeRoute => (_unit.Home is null) || (_unit.Home.Tile.DistanceTo(_city) >= 10);
@@ -61,7 +67,9 @@ namespace CivOne.Screens.Dialogs
 			_update = false;
 
 			int fh    = Resources.GetFontHeight(FONT_ID);
-			int pw    = 140;
+			// As wide as the longest choice: "Assist dome construction" ran off a fixed 140.
+			int pw    = Math.Max(140, new[] { "Keep moving", "Establish trade route", "Help build WONDER.", "Assist dome construction" }
+				.Max(t => Resources.GetTextSize(FONT_ID, t).Width) + 12);
 			int ph    = 16 + (ChoiceCount * (fh + 2));
 			int px    = 100;
 			int py    = 80;
@@ -91,7 +99,7 @@ namespace CivOne.Screens.Dialogs
 			if (ShowHelpWonder)
 				menu.Items.Add("Help build WONDER.").OnSelect(HelpBuildWonder);
 			else if (IsForeignDome)
-				menu.Items.Add("Assist dome construction").OnSelect(HelpBuildWonder);
+				menu.Items.Add("Assist dome construction").OnSelect(AssistDome);
 
 			AddMenu(menu);
 			return true;

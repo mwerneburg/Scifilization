@@ -108,6 +108,9 @@ namespace CivOne.Screens.Reports
 			if (!base.HasUpdate(gameTick)) return false;
 
 			_rows.Clear();
+			// Redrawn in place after an infusion: clear the body first, or the new percentage
+			// prints over the old one (seen Dec 2026). The header band is BaseReport's.
+			this.FillRectangle(0, 28, Width, Height - 28, CassetteTheme.BG0);
 
 			int fh   = Resources.GetFontHeight(0);
 			int rowH = fh + 6;

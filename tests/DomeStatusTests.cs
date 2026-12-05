@@ -9,6 +9,7 @@ using System.Linq;
 using System.Reflection;
 using CivOne.Graphics;
 using CivOne.Screens.Reports;
+using CivOne.Units;
 
 namespace CivOne.Tests
 {
@@ -71,6 +72,87 @@ namespace CivOne.Tests
 				for (int x = 480; x < 640; x++)
 					if (screen.Bitmap[x, y] == CassetteTheme.INK_LOW) header++;
 			Assert.True(header > 0, "no Infuse heading on the right of a 640-wide window");
+		}
+
+		// An AI civ with a Dome part under way in one city and something else in another.
+		private static (Game g, City site, City other, IUnit caravan) ADomeUnderWay()
+		{
+			Sim.NewGame(width: 80, height: 50);
+			Game g = Game.Instance;
+			typeof(Game).GetMethod("AssignDomeComponents", BindingFlags.NonPublic | BindingFlags.Instance)!.Invoke(g, null);
+			var kv = g.DomeAssignments.First(k => g.GetPlayer(k.Key) != g.HumanPlayer);
+			Player ai = g.GetPlayer(kv.Key);
+			ai.Explore(30, 20, range: 12);
+			City site = g.AddCity(ai, 0, 30, 20)!;
+			site.SetProduction(Reflect.GetWonders().First(w => w.Id == (byte)kv.Value[0]));
+			site.Shields = 100;
+			City other = g.AddCity(ai, 1, 38, 20)!;
+			other.SetProduction(new CivOne.Buildings.Granary());
+			other.Shields = 10;
+			IUnit caravan = g.CreateUnit(CivOne.Enums.UnitType.Caravan, 37, 20, g.PlayerNumber(g.HumanPlayer))!;
+			Sim.ClearTasks();
+			return (g, site, other, caravan);
+		}
+
+		// The shields reach the Dome part wherever the caravan arrives (Dec 2026: caravans
+		// sent to another of the civ's cities fed its granary and the Dome never moved).
+		[Fact]
+		public void ACaravanAssistsTheDomePartNotTheCityItReached()
+		{
+			var (g, site, other, caravan) = ADomeUnderWay();
+
+			CivOne.Units.CaravanActions.AssistDome(caravan, other);
+
+			Assert.Equal(150, site.Shields);
+			Assert.Equal(10, other.Shields);
+			Assert.DoesNotContain(caravan, g.GetUnits());
+		}
+
+		// Infusing redraws the table in place; the new figure must not print over the old one.
+		[Fact]
+		public void ARedrawMatchesAFreshScreen()
+		{
+			var (g, site, _, _) = ADomeUnderWay();
+			ConstructorInfo ctor = typeof(DomeStatusReport).GetConstructor(BindingFlags.NonPublic | BindingFlags.Instance, null, System.Type.EmptyTypes, null)!;
+			MethodInfo update = typeof(DomeStatusReport).GetMethod("HasUpdate", BindingFlags.NonPublic | BindingFlags.Instance)!;
+			MethodInfo setUpdate = typeof(BaseReport).GetMethod("SetUpdate", BindingFlags.NonPublic | BindingFlags.Instance)!;
+
+			var screen = (DomeStatusReport)ctor.Invoke(null);
+			update.Invoke(screen, new object[] { 0u });
+			site.Shields = 190;                       // 33% -> 63%
+			setUpdate.Invoke(screen, null);
+			update.Invoke(screen, new object[] { 0u });
+
+			var fresh = (DomeStatusReport)ctor.Invoke(null);
+			update.Invoke(fresh, new object[] { 0u });
+			for (int y = 0; y < fresh.Bitmap.Height; y++)
+				for (int x = 0; x < fresh.Bitmap.Width; x++)
+					Assert.True(fresh.Bitmap[x, y] == screen.Bitmap[x, y], $"redraw differs at {x},{y}");
+		}
+
+		// "Assist dome construction" ran past the right edge of a fixed 140px box.
+		[Fact]
+		public void TheCaravanDialogFitsItsLongestChoice()
+		{
+			var (g, _, other, caravan) = ADomeUnderWay();
+			var gamePlay = new CivOne.Screens.GamePlay();   // the dialog borrows its palette
+			Common.AddScreen(gamePlay);
+			try
+			{
+				var dialog = (CivOne.Screens.BaseScreen)typeof(CivOne.Screens.Dialogs.CaravanChoice)
+					.GetConstructor(BindingFlags.NonPublic | BindingFlags.Instance, null, new[] { typeof(CivOne.Units.ICaravan), typeof(City) }, null)!
+					.Invoke(new object[] { caravan, other });
+				typeof(CivOne.Screens.Dialogs.CaravanChoice).GetMethod("HasUpdate", BindingFlags.NonPublic | BindingFlags.Instance)!.Invoke(dialog, new object[] { 0u });
+
+				var menus = (System.Collections.Generic.List<CivOne.Screens.IMenu>)typeof(CivOne.Screens.BaseScreen)
+					.GetField("_menus", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(dialog)!;
+				var menu = (CivOne.Screens.Menu)menus.Single();
+				Assert.Equal(3, menu.Items.Count);   // the assist choice is offered
+				Assert.True(menu.MenuWidth >= Resources.Instance.GetTextSize(0, "Assist dome construction").Width + 4,
+					$"menu {menu.MenuWidth}px");
+				menu.Close();
+			}
+			finally { Common.DestroyScreen(gamePlay); }
 		}
 
 		[Fact]
