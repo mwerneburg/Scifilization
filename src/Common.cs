@@ -511,8 +511,7 @@ namespace CivOne
 		// clauses it mirrors — if the blocking rule there changes, this must change with it.
 		private static bool StepBlocked(IUnit unit, ITile tile)
 		{
-			bool nonCombat = unit is Diplomat || unit is Caravan
-			              || unit is Settlers || unit is HydroEngineer;
+			bool nonCombat = unit.Attack == 0;
 			Player moverPlayer = Game.Instance.GetPlayer(unit.Owner);
 			foreach (IUnit u in tile.Units)
 			{
@@ -636,8 +635,13 @@ namespace CivOne
 			// turn: the diplomat that never reaches the city it was sent to. The comment
 			// at BaseUnit.cs:271 has flagged this gap for a while — this closes it at the
 			// planner instead of only guarding at the boundary.
-			bool nonCombat = unit is Diplomat || unit is Caravan
-			              || unit is Settlers || unit is HydroEngineer;
+			//
+			// Every unit with no attack, as BaseUnit.Confront decides, not a roster of four. The
+			// roster left out the Longboat: a barbarian Sail lay on the first tile out of
+			// Kororareka, the planner sent the Maori Longboats through it, Confront refused the
+			// move, and they sat in port re-planning the same route from turn 300 on (seed 101,
+			// Dec 2026). The Explorer, Transport and Sea Caravan had the same gap.
+			bool nonCombat = unit.Attack == 0;
 
 			// A foreign unit blocks the tile only when we're at PEACE with its owner —
 			// a peaceful neighbour's stack you cannot trespass through. At war (and
