@@ -5020,7 +5020,7 @@ namespace CivOne
 				{
 					new ShakespearesTheatre(), new JSBachsCathedral(),
 					new HangingGardens(), new MichelangelosChapel(), new Oracle(),
-					new AdamSmithsTradingHouse(), new CabinetNoir()
+					new AdamSmithsTradingHouse(), new CabinetNoir(), new EverNormalGranary()
 				};
 			}
 			else
@@ -5033,7 +5033,7 @@ namespace CivOne
 					new Colossus(), new Lighthouse(), new MagellansExpedition(),
 					new LeonardosWorkshop(), new SunTzusWarAcademy(),
 					new AdamSmithsTradingHouse(),
-					new MarcoPoloVoyage(), new ZhengHeVoyage(), new CabinetNoir()
+					new MarcoPoloVoyage(), new ZhengHeVoyage(), new CabinetNoir(), new EverNormalGranary()
 				};
 			}
 

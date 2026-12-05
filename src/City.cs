@@ -408,6 +408,28 @@ namespace CivOne
 		private int FoodRaw => (int)(_cachedFoodRaw ??= ResourceTiles.Sum(t => FoodValue(t)));
 		internal int FoodIncome => (HasBuilding<Buildings.MassTransit>() ? (int)(FoodRaw * 1.2) : FoodRaw) - FoodCosts;
 
+		// The Ever-Normal Granary: a city whose store has run dry is fed from the fullest stores
+		// elsewhere in the empire, so it does not lose a citizen. Its PEOPLE only, never its
+		// Settlers' upkeep: had the store been enough to feed the city without them, the famine
+		// is the Settlers' and it stands, or the wonder would make Settlers free to keep
+		// (agreed with the user, Dec 2026). Returns the food moved in; the donors lose it.
+		// ponytail: one pass over the owner's cities per starving city; fine, famine is rare.
+		private int DrawFromTheGranary(int storeBefore, int foodIncome)
+		{
+			int settlerFood = Units.Count(u => u is Settlers) * Player.Government.SettlerFoodCost;
+			int peopleDeficit = -(foodIncome + settlerFood);
+			int owed = Math.Min(-(storeBefore + foodIncome), peopleDeficit - storeBefore);
+			int moved = 0;
+			foreach (City donor in Player.Cities.Where(c => c != this).OrderByDescending(c => c.Food))
+			{
+				if (moved >= owed || donor.Food <= 0) break;
+				int take = Math.Min(owed - moved, donor.Food);
+				donor.Food -= take;
+				moved += take;
+			}
+			return moved;
+		}
+
 		// Growth is capped and the food box is being filled for nothing: NewTurn still spends
 		// `Food -= FoodRequired` when the box fills, then skips the Size++. Stated once so the
 		// growth path and the AI's citizen pass cannot disagree about it — the settler shuttle
@@ -2561,6 +2583,8 @@ namespace CivOne
  			Food += inDisorder ? 0 : foodIncome;
 			if (!inDisorder && foodIncome > 0 && HasBuilding<SurplusDepot>())
 				Player.Gold += foodIncome / 2;
+			if (Food < 0 && Player.HasWonder<EverNormalGranary>())
+				Food += DrawFromTheGranary(storeBefore: Food - foodIncome, foodIncome);
 
 			if (Food < 0)
 			{
