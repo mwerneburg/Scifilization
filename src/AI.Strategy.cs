@@ -648,17 +648,21 @@ namespace CivOne
 
 			double meanSize = cities.Average(c => (double)c.Size);
 			double over = (cities.Length - target) / (double)Math.Max(1, target);
-			double required = Math.Min(4.0 + (over * 4.0), MaxFoundingMeanSize);
+			double required = 4.0 + (over * 4.0);
 			return meanSize >= required;
 		}
 
-		// The bar stops rising here. Uncapped it climbed 4 a city-target past the target, so the
-		// strongest civs were barred while their settlers stood ready: at turn 421 of game
-		// d0eb0753 the Lakota needed mean size 8.0 and had 7.8, the Chinese 11.7 against 11.5,
-		// the Russians 11.4 against 10.9, every settler with a site in reach, while the human
-		// founded 60 cities in 60 turns at mean 7.6 (Dec 2026). Six still keeps out the size-2.5
-		// sprawl the gate exists for, and new size-1 towns pull the mean down, so it settles.
-		internal const double MaxFoundingMeanSize = 6.0;
+		// Tried and reverted, Dec 2026: capping `required` at 6, then 7. At turn 421 of game
+		// d0eb0753 the bar held back the Lakota (needed 8.0, had 7.8), the Chinese and the
+		// Russians, every settler holding a site. Autoplay, Epic Earth, Chieftain, 11 civs,
+		// seeds 101/202/303 to turn 450, summed over the AI, against the same build uncapped:
+		//
+		//     cap 6     cities 1529  mean 6.6  trade 44343  advances 1590  wonders  91  riot 5.0%
+		//     cap 7     cities 1431  mean 7.1  trade 41582  advances 1638  wonders 103  riot 5.7%
+		//     uncapped  cities 1202  mean 8.2  trade 47522  advances 1642  wonders 112  riot 4.0%
+		//
+		// More, smaller towns and a poorer AI, as the measurement behind this gate predicted.
+		// Do not lift the bar again without new evidence; the AI's late-game gap is elsewhere.
 
 		// Cheap, per-turn-cached test: is there anywhere a caravan of ours could actually
 		// DELIVER? Mirrors the two rules the delivery path enforces, so the planner cannot
