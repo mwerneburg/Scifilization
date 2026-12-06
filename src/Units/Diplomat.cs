@@ -169,6 +169,11 @@ namespace CivOne.Units
 				{
 					City target = moveTarget.City;
 
+					// A barbarian leader is no envoy, spy or agent. Barbarians are never formally
+					// at war, so the embassy rule below took a lone leader, his escort killed and
+					// marching on the nearest town, for an ambassador (the user, Dec 2026).
+					if (Owner == 0) return false;
+
 					// An ambassador first. At peace and with no embassy yet, the mission is to
 					// open one — the human's first menu item, which the AI never had: in a
 					// won 2026-09 game not one foreign civ ever sent an ambassador. It comes
