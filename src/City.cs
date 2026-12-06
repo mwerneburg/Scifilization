@@ -1461,14 +1461,26 @@ namespace CivOne
 			}
 		}
 
+		// Shields from a wonder a rival finished first. Beaten is not a change of mind, so they go
+		// into improvements at full value, and a finished building leaves its surplus in the box
+		// until the bank is spent. A city with no wonder left to build lost them all (the user,
+		// Dec 2026: 400 shields inland, both remaining wonders wanting a coast).
+		internal int WonderBank { get; set; }
+
 		public void SetProduction(IProduction production)
 		{
 			bool switchingWonders = CurrentProduction is IWonder && production is IWonder;
 			// A wonder this city has just finished left its excess in the box; moving on from
 			// it is not a change of plan, so nothing is forfeit.
 			bool wonderFinishedHere = CurrentProduction is IWonder done && HasWonder(done);
-			if (!switchingWonders && !wonderFinishedHere && CurrentProduction is not null && CurrentProduction.GetType() != production.GetType())
+			bool beaten = CurrentProduction is IWonder lost && !HasWonder(lost) && Game.WonderBuilt(lost);
+			if (production is IBuilding && beaten) WonderBank = Shields;
+			bool banked = production is IBuilding && WonderBank > 0 && (beaten || CurrentProduction is IBuilding);
+			if (!switchingWonders && !wonderFinishedHere && !banked && CurrentProduction is not null && CurrentProduction.GetType() != production.GetType())
+			{
 				Shields = 0;
+				WonderBank = 0;
+			}
 			CurrentProduction = production;
 		}
 
@@ -2705,6 +2717,8 @@ namespace CivOne
 
 			// Set when a wonder is finished below. Its excess shields stay in the box, so the
 			// box is not empty and the re-plan at the end must be told (the user, Nov 2026).
+			// Likewise a building that leaves a lost wonder's bank, and a lost wonder with no
+			// other wonder to roll into.
 			bool wonderCompleted = false;
 
 			// A Research Grant is never finished — it is a standing commitment, not a
@@ -2830,7 +2844,9 @@ namespace CivOne
 				}
 				else if (CurrentProduction is IBuilding currentBuilding && !_buildings.Any(b => b.Id == currentBuilding.Id))
 				{
-					Shields = 0;
+					// A lost wonder's bank carries on to the next item; otherwise the box empties.
+					Shields = WonderBank = Math.Min(WonderBank, Math.Max(0, Shields - ProductionCost(currentBuilding)));
+					wonderCompleted |= Shields > 0;   // the box is not empty, so say so to the re-plan
 					// One per civilization, on the Palace's terms below: a second one MOVES the
 					// first. Kept separate from the Palace branch because none of what follows
 					// it applies — no Courthouse displacement, no capital-relocation cutscene.
@@ -3286,7 +3302,7 @@ namespace CivOne
 							DecisionLogger.LogWonderRollover(this, "held", wonder, null);
 							GameTask.Enqueue(Message.Newspaper(this,
 							    $"{(wonder as ICivilopedia).Name} was", ours ? "built by another civ." : "never ours to build.",
-							    "Shields kept until you choose."));
+							    "Kept for a wonder or building."));
 						}
 					}
 					else
@@ -3308,7 +3324,13 @@ namespace CivOne
 						}
 						else
 						{
-							Shields = 0; // no more wonders — let production re-evaluate
+							// No more wonders: the box goes to the first improvement in the plan, at
+							// full value (WonderBank). The plan's head is often a unit, which would
+							// empty it.
+							if (Player.AI is AI ai && ai.ProductionPlan(this).OfType<IBuilding>().FirstOrDefault() is IBuilding improvement)
+								SetProduction(improvement);
+							else
+								wonderCompleted = true;
 							DecisionLogger.LogWonderRollover(this, "none", wonder, null);
 						}
 					}

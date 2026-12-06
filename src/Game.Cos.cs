@@ -84,7 +84,8 @@ namespace CivOne
 					WasWeLoveKing  = city.WasWeLoveKing  ? (bool?)true : null,
 					CelebrationRewardTurn = city.CelebrationRewardTurn,
 					TechStolen     = city.TechStolen     ? (bool?)true : null,
-					Governors      = GovernorBits(city) is int bits and not 0 ? bits : null
+					Governors      = GovernorBits(city) is int bits and not 0 ? bits : null,
+					WonderBank     = city.WonderBank > 0 ? city.WonderBank : null
 				});
 			}
 
@@ -951,6 +952,7 @@ namespace CivOne
 				city.DisorderTurns = cd.DisorderTurns ?? ((cd.WasInDisorder ?? false) ? 1 : 0);
 				city.WasWeLoveKing = cd.WasWeLoveKing ?? false;
 				city.CelebrationRewardTurn = cd.CelebrationRewardTurn;
+				city.WonderBank = cd.WonderBank ?? 0;
 				city.GovernorOrder  = ((cd.Governors ?? 0) & 1) != 0;
 				city.GovernorGrowth = ((cd.Governors ?? 0) & 2) != 0;
 				city.GovernorCulture = ((cd.Governors ?? 0) & 4) != 0;

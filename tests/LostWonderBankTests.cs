@@ -16,10 +16,10 @@ namespace CivOne.Tests
 {
 	public class LostWonderBankTests
 	{
-		private const string Notice = "Shields kept until you choose.";
+		private const string Notice = "Kept for a wonder or building.";
 
 		// A city of p's building the Great Library with a full box, after a third civ built it.
-		private static (City c, Player p) ALostLibrary(bool human)
+		private static (City c, Player p) ALostLibrary(bool human, bool masonry = true)
 		{
 			Sim.NewGame(width: 80, height: 50);
 			Game g = Game.Instance;
@@ -33,7 +33,7 @@ namespace CivOne.Tests
 
 			p.Government = new CivOne.Governments.Monarchy();
 			p.AddAdvance(new Literacy(), false);
-			p.AddAdvance(new Masonry(), false);   // so the old rollover has somewhere to go
+			if (masonry) p.AddAdvance(new Masonry(), false);   // so the old rollover has somewhere to go
 			p.Explore(36, 25, range: 3);   // a city works only tiles its owner has seen
 			City c = g.AddCity(p, 0, 36, 25)!;
 			c.Size = 6;
@@ -168,6 +168,87 @@ namespace CivOne.Tests
 		public void EveryRolloverOutcomeIsLogged(string outcome)
 		{
 			Assert.Contains($"DecisionLogger.LogWonderRollover(this, \"{outcome}\"", Source("City.cs"));
+		}
+
+		// ── beaten, with no wonder to go to (the user, Dec 2026) ────────────────
+
+		// Beaten is not a change of mind: the bank goes into an improvement at full value.
+		[Fact]
+		public void ABeatenWondersShieldsGoIntoABuilding()
+		{
+			(City c, Player _) = ALostLibrary(human: true);
+			c.NewTurn();
+			int banked = c.Shields;
+
+			c.SetProduction(new CivOne.Buildings.Library());
+
+			Assert.Equal(banked, c.Shields);
+		}
+
+		// ...and one building does not swallow the whole bank.
+		[Fact]
+		public void TheBankOutlastsTheFirstBuilding()
+		{
+			(City c, Player _) = ALostLibrary(human: true);
+			c.NewTurn();
+			int banked = c.Shields;
+			int cost = c.ProductionCost(new CivOne.Buildings.Library());
+			c.SetProduction(new CivOne.Buildings.Library());
+
+			c.NewTurn();
+
+			Assert.True(c.HasBuilding<CivOne.Buildings.Library>());
+			Assert.True(c.Shields >= banked - cost, $"{banked} banked, Library {cost}, {c.Shields} left");
+			c.SetProduction(new CivOne.Buildings.Barracks());   // not a unit, but a different building
+			Assert.True(c.Shields >= banked - cost, $"choosing the next building left {c.Shields}");
+		}
+
+		// Only improvements: a unit still empties the box.
+		[Fact]
+		public void TheBankDoesNotBuyUnits()
+		{
+			(City c, Player _) = ALostLibrary(human: true);
+			c.NewTurn();
+
+			c.SetProduction(new CivOne.Units.Militia());
+
+			Assert.Equal(0, c.Shields);
+		}
+
+		[Fact]
+		public void TheBankSurvivesASaveAndLoad()
+		{
+			(City c, Player _) = ALostLibrary(human: true);
+			c.NewTurn();
+			c.SetProduction(new CivOne.Buildings.Library());
+			c.NewTurn();
+			int left = c.Shields;
+			Assert.True(left > 0, "scenario is broken: no bank left after the Library");
+			string path = System.IO.Path.Combine(Settings.Instance.SavesDirectory, "wonderbank.cos");
+
+			Game.Instance.SaveCos(path);
+			Sim.ResetState();
+			Assert.True(Game.LoadCos(path), "the save just written did not load");
+			System.IO.File.Delete(path);
+
+			City back = Game.Instance.GetCities().Single(x => x.X == 36 && x.Y == 25);
+			back.SetProduction(new CivOne.Buildings.Barracks());
+			Assert.Equal(left, back.Shields);
+		}
+
+		// An AI city with no other wonder in reach used to throw the box away.
+		[Fact]
+		public void AnAICityWithNoWonderLeftKeepsItsShields()
+		{
+			(City c, Player p) = ALostLibrary(human: false, masonry: false);
+			p.AddAdvance(new Writing(), false);   // a Library to want
+			Assert.Contains(AI.Instance(p).ProductionPlan(c), x => x is CivOne.Buildings.IBuilding);
+
+			c.NewTurn();
+
+			Assert.IsNotType<GreatLibrary>(c.CurrentProduction);
+			Assert.IsAssignableFrom<CivOne.Buildings.IBuilding>(c.CurrentProduction);
+			Assert.True(c.Shields > 0, $"now building {c.CurrentProduction.GetType().Name} on {c.Shields}");
 		}
 
 		// The control: an AI city still rolls over.

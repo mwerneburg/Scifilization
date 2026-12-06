@@ -356,6 +356,8 @@ namespace CivOne.Persistence
 		// Null (absent) in every save written before governors existed, and in every AI city,
 		// which runs both regardless of the flags.
 		public int?  Governors      { get; set; }
+		// City.WonderBank: shields from a wonder a rival finished first. Null when none.
+		public int?  WonderBank     { get; set; }
 	}
 
 	public class CosTradeRoute
