@@ -95,7 +95,10 @@ namespace CivOne
 		
 		public string LeaderName => _customLeaderName ?? _civilization.Leader.Name;
 		public string TribeName => _tribeName;
-		public string TribeNamePlural => _tribeNamePlural;
+		// Messages put their own article in front ("The {plural} have declared war on us!"), so
+		// The Thing read "The The Thing" (the user, Dec 2026). Stripped here rather than in the
+		// civ, because every save already carries the name.
+		public string TribeNamePlural => _tribeNamePlural.StartsWith("The ") ? _tribeNamePlural.Substring(4) : _tribeNamePlural;
 		public string Capital => Game.GetCities().FirstOrDefault(x => this == x.Owner && x.HasBuilding<Palace>())?.Name ?? "NONE";
 
 		public byte Handicap { get; internal set; }
