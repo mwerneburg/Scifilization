@@ -3651,9 +3651,14 @@ namespace CivOne
 						if (Human == admired.Owner || Human == previousOwner)
 						{
 							humanGetsCity = (Human == admired.Owner);
-							Show captureCity = Show.CaptureCity(this);
+							Show captureCity = Show.CaptureCity(this, $"{Name} DEFECTS");
 							captureCity.Done += (s1, a1) => transferCity();
 							GameTask.Insert(captureCity);
+							// The reason goes in front of the city art, not to the back of the queue:
+							// it used to arrive after the city screen, so a defection read as
+							// "SMOLENSK HAS FALLEN" with no cause given (the user, Dec 2026).
+							GameTask.Insert(Message.Advisor(Advisor.Domestic, false, message.ToArray()));
+							message.Clear();
 						}
 						else
 						{

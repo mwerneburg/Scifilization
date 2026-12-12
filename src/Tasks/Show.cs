@@ -196,12 +196,12 @@ namespace CivOne.Tasks
 		// from the asset-free work and sits oddly beside the rest of the art; drop
 		// citycaptured.png into {StorageDirectory}/data/event_art/ and it is used
 		// instead, exactly like famine, hurricane and the other event keys.
-		public static Show CaptureCity(City city)
+		public static Show CaptureCity(City city, string? caption = null)
 		{
 			string? art = CivOne.Screens.EventArtScreen.FindPath("citycaptured");
 			return art is null
 				? new Show(CityView.Capture(city))
-				: new Show(new CivOne.Screens.EventArtScreen(art, $"{city.Name} HAS FALLEN"));
+				: new Show(new CivOne.Screens.EventArtScreen(art, caption ?? $"{city.Name} HAS FALLEN"));
 		}
 
 		// Founding art, shown before the new city's first view when present.
