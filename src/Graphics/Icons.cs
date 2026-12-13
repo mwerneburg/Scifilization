@@ -384,11 +384,13 @@ namespace CivOne.Graphics
 
 			// Heraldic three-merlon crenellation. Each merlon is a pip (the user, Dec 2026): left
 			// white for a wonder, centre gold for the capital, right red when growth is capped
-			// for want of an Aqueduct or Sewer System.
+			// for want of an Aqueduct or Sewer System. The cap is the player's own business, so
+			// it shows on the player's cities only.
+			bool capped = city.GrowthBlocked && Game.Instance?.HumanPlayer is Player human && city.Owner == Game.Instance.PlayerNumber(human);
 			output
 				.FillRectangle(3, 1, 3, 2, city.Wonders.Length > 0 ? CassetteTheme.WHITE : CassetteTheme.INK_MID)   // left merlon
 				.FillRectangle(7, 1, 3, 2, city.HasBuilding<Palace>() ? CassetteTheme.PHOS_GLOW : CassetteTheme.INK_MID)   // centre merlon, gold in a capital
-				.FillRectangle(11, 1, 3, 2, city.GrowthBlocked ? CassetteTheme.ALERT : CassetteTheme.INK_MID)  // right merlon
+				.FillRectangle(11, 1, 3, 2, capped ? CassetteTheme.ALERT : CassetteTheme.INK_MID)  // right merlon
 				.FillRectangle(3, 3, 11, 1, CassetteTheme.INK_MID); // base wall
 
 			// See CityNumeralColour: red rioting, cyan starving, yellow cursed, cream celebrating, amber otherwise.

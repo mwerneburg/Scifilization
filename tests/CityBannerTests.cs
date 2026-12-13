@@ -103,5 +103,21 @@ namespace CivOne.Tests
 			city.AddBuilding(new CivOne.Buildings.SewerSystem());
 			Assert.Equal(CassetteTheme.INK_MID, Right());
 		}
+
+		// ...on the player's cities only: a rival's cap is not the player's to fix.
+		[Fact]
+		public void ARivalsCappedCityShowsNoWarning()
+		{
+			Sim.NewGame(width: 80, height: 50);
+			Game g = Game.Instance;
+			Map.Instance.ChangeTileType(40, 25, Terrain.Grassland1);
+			Map.Instance.RecalculateContinentsIfDirty();
+			Player rival = g.Players.First(p => p is not null && g.PlayerNumber(p) != 0 && p != g.HumanPlayer);
+			City city = g.AddCity(rival, 0, 40, 25)!;
+			city.Size = 7;
+
+			Assert.True(city.GrowthBlocked);
+			Assert.Equal(CassetteTheme.INK_MID, Icons.City(city).Bitmap[12, 1]);
+		}
 	}
 }
