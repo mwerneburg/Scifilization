@@ -57,6 +57,10 @@ namespace CivOne.Tasks
 		// finishes in a single step and has no frames to protect.
 		internal bool Animating => _animate;
 
+		// An attack on the player's own units or city (BaseUnit.StrikesHuman): the map shows it
+		// even from the fog.
+		internal bool StrikeOnHuman { get; set; }
+
 		protected override bool Step()
 		{
 			// Undrawn moves (AI units with Enemy Moves off, or units moving in fog) skip the

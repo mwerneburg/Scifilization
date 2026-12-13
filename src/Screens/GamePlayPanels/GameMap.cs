@@ -382,7 +382,7 @@ namespace CivOne.Screens.GamePlayPanels
 			{
 				case MoveUnit moveUnit:
 					IUnit unit = moveUnit.ActiveUnit;
-					if (unit is null || (Human != unit.Owner && !Game.EnemyMoves) || (!Settings.RevealWorld && Human != unit.Owner && !Human.Visible(unit.X, unit.Y)))
+					if (unit is null || (!moveUnit.StrikeOnHuman && ((Human != unit.Owner && !Game.EnemyMoves) || (!Settings.RevealWorld && Human != unit.Owner && !Human.Visible(unit.X, unit.Y)))))
 					{
 						args.Abort();
 						return;

@@ -114,6 +114,15 @@ namespace CivOne.Units
 			}
 		}
 
+		// A strike by anyone else on the player's units or city. Shown whatever the fog and the
+		// camera, once the player has asked to see enemy moves or is watching (the user, Dec
+		// 2026): a barbarian coming out of the fog was neither slid nor followed, so the first
+		// the player knew of a raid was the empty tile.
+		internal bool StrikesHuman(ITile target)
+			=> Human is not null && Human != Owner
+			&& (Game.EnemyMoves || Settings.WatchMode)
+			&& (target.Units.Any(u => Human == u.Owner) || (target.City is not null && Human == target.City.Owner));
+
 		private int AttackStrength(IUnit defendUnit, bool planning = false)
 		{
 			// Step 1: Determine the nominal attack value of the attacking unit and multiply it by 8.
@@ -340,10 +349,10 @@ namespace CivOne.Units
 				return false;
 			}
 
-			Movement = new MoveUnit(relX, relY, MoveIsVisible);
-
 			ITile moveTarget = Map[X, Y][relX, relY];
 			if (moveTarget is null) return false;
+			bool strike = StrikesHuman(moveTarget);
+			Movement = new MoveUnit(relX, relY, MoveIsVisible || strike) { StrikeOnHuman = strike };
 
 			{
 				string targetDesc = moveTarget.City is not null
