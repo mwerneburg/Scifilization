@@ -72,5 +72,36 @@ namespace CivOne.Tests
 			city.RemoveBuilding<CivOne.Buildings.Palace>();
 			Assert.Equal(CassetteTheme.INK_MID, Centre());
 		}
+
+		// A wonder lights the left merlon (the user, Dec 2026).
+		[Fact]
+		public void AWonderCityHasAWhiteLeftMerlon()
+		{
+			City city = ACity(olvir: false);
+			byte Left() => Icons.City(city).Bitmap[4, 1];
+
+			Assert.Equal(CassetteTheme.INK_MID, Left());
+			city.AddWonder(new CivOne.Wonders.Pyramids());
+			Assert.Equal(CassetteTheme.WHITE, Left());
+		}
+
+		// Capped growth lights the right merlon: size 7 with no Aqueduct, 12 with no Sewer.
+		[Fact]
+		public void ACappedCityHasARedRightMerlon()
+		{
+			City city = ACity(olvir: false);
+			byte Right() => Icons.City(city).Bitmap[12, 1];
+
+			city.Size = 6;
+			Assert.Equal(CassetteTheme.INK_MID, Right());
+			city.Size = 7;
+			Assert.Equal(CassetteTheme.ALERT, Right());
+			city.AddBuilding(new CivOne.Buildings.Aqueduct());
+			Assert.Equal(CassetteTheme.INK_MID, Right());
+			city.Size = 12;
+			Assert.Equal(CassetteTheme.ALERT, Right());
+			city.AddBuilding(new CivOne.Buildings.SewerSystem());
+			Assert.Equal(CassetteTheme.INK_MID, Right());
+		}
 	}
 }

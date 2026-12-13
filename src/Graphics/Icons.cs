@@ -382,11 +382,13 @@ namespace CivOne.Graphics
 				output.FillRectangle(1, 1, 14, 14, CassetteTheme.BG0);
 			}
 
-			// Heraldic three-merlon crenellation
+			// Heraldic three-merlon crenellation. Each merlon is a pip (the user, Dec 2026): left
+			// white for a wonder, centre gold for the capital, right red when growth is capped
+			// for want of an Aqueduct or Sewer System.
 			output
-				.FillRectangle(3, 1, 3, 2, CassetteTheme.INK_MID)   // left merlon
+				.FillRectangle(3, 1, 3, 2, city.Wonders.Length > 0 ? CassetteTheme.WHITE : CassetteTheme.INK_MID)   // left merlon
 				.FillRectangle(7, 1, 3, 2, city.HasBuilding<Palace>() ? CassetteTheme.PHOS_GLOW : CassetteTheme.INK_MID)   // centre merlon, gold in a capital
-				.FillRectangle(11, 1, 3, 2, CassetteTheme.INK_MID)  // right merlon
+				.FillRectangle(11, 1, 3, 2, city.GrowthBlocked ? CassetteTheme.ALERT : CassetteTheme.INK_MID)  // right merlon
 				.FillRectangle(3, 3, 11, 1, CassetteTheme.INK_MID); // base wall
 
 			// See CityNumeralColour: red rioting, cyan starving, yellow cursed, cream celebrating, amber otherwise.
