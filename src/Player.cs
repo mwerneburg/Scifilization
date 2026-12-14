@@ -908,6 +908,14 @@ namespace CivOne
 			}
 		}
 
+		// A war-minded AI leader gives up the elected governments as the difficulty rises (the
+		// user, Dec 2026): no Democracy from Prince, no Republic either from Emperor. Their
+		// Senate stops the AI from even considering a war (AI.ConsiderWar), and in game
+		// af30f4a9 Peter, Sitting Bull, Tokugawa, Shaka and Te Rauparaha all sat in one through
+		// the middle game. Chieftain and Warlord keep every government. Pyramids don't lift it.
+		internal bool Forswears(IGovernment government) => !IsHuman && AI.IsWarMinded(Civilization.Leader)
+			&& Game.Instance.Difficulty >= (government is Governments.Democracy ? 2 : government is Governments.Republic ? 4 : int.MaxValue);
+
 		public IEnumerable<IGovernment> AvailableGovernments
 		{
 			get
@@ -918,6 +926,7 @@ namespace CivOne
 					// Fascism is for warmongers, and never for the human — autopilot and the
 					// Pyramids included. See Governments.Fascism.
 					if (government is Fascism && (IsHuman || !AI.IsWarMinded(Civilization.Leader))) continue;
+					if (Forswears(government)) continue;
 					if (!allGovernments && !HasAdvance(government.RequiredTech)) continue;
 					yield return government; 
 				}

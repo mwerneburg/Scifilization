@@ -1605,7 +1605,9 @@ namespace CivOne
 			// later: the Malians of game 4a58d14c collapsed seven times between t452 and t504,
 			// the Haudenosaunee seven times between t372 and t400.
 			bool recentlyFell = Game.GameTurn - Player.CollapsedTurn < CollapseMemoryTurns;
-			int currentScore = GovernmentScore(Player.Government, stance);
+			// A government this leader has forsworn (Player.Forswears) is worth nothing, so a
+			// warmonger already elected, as in a save from before the rule, revolts out of it.
+			int currentScore = Player.Forswears(Player.Government) ? 0 : GovernmentScore(Player.Government, stance);
 			return Player.AvailableGovernments
 			             .Where(g => !(recentlyFell && g.CollapsesInDisorder))
 			             .Where(g => GovernmentScore(g, stance) > currentScore)
