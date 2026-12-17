@@ -94,6 +94,29 @@ namespace CivOne.Tests
 			Assert.DoesNotContain("half the median", text);
 		}
 
+		// The Aqueduct's page and Construction's both put the growth cap at size 6 from the day
+		// they were written; the rule (City.GrowthBlocked) stops a city at 7. The icon page
+		// quotes both caps for the red battlement.
+		[Fact]
+		public void TheGrowthCapPagesQuoteTheRealSizes()
+		{
+			Sim.NewGame(width: 80, height: 50);
+			City city = Game.Instance.AddCity(Game.Instance.HumanPlayer, 0, 40, 25)!;
+			int Cap() { city.Size = 1; while (!city.GrowthBlocked) city.Size++; return city.Size; }
+			int aqueduct = Cap();
+			city.AddBuilding(new CivOne.Buildings.Aqueduct());
+			int sewer = Cap();
+
+			string icon = PageText("City Icons");
+			Assert.Contains($"Size {aqueduct}", icon);
+			Assert.Contains($"size {sewer}", icon);
+			var aq = new CivOne.Buildings.Aqueduct();
+			Assert.Contains($"SIZE {aqueduct}", string.Join(" ", aq.GetPageText(1)));
+			Assert.Contains($"size {aqueduct}", string.Join(" ", aq.GetPageText(2)));
+			var con = new CivOne.Advances.Construction();
+			Assert.Contains($"size {aqueduct}", string.Join(" ", con.GetPageText(1).Concat(con.GetPageText(2))));
+		}
+
 		[Fact]
 		public void EveryConcept_HasTextOnBothPages()
 		{

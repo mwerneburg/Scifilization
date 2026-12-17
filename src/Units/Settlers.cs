@@ -1229,6 +1229,10 @@ namespace CivOne.Units
 			"",
 			"They build ROADS, IRRIGATION and",
 			"MINES, and clear forest or swamp.",
+			"",
+			"Settlers at work wear a letter for",
+			"the job: R for road, I irrigation,",
+			"M mine, F fortress, C camp.",
 		};
 
 		private static readonly string[] _page2 =

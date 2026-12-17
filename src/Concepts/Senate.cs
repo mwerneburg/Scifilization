@@ -32,6 +32,9 @@ namespace CivOne.Concepts
 			"times, by sabotage or an incited",
 			"revolt, loses the Senate's",
 			"protection: you may attack it.",
+			"",
+			"Warlike rivals refuse DEMOCRACY from",
+			"PRINCE up, and REPUBLIC from EMPEROR.",
 		};
 
 		private static readonly string[] _page2 =

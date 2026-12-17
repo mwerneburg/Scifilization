@@ -26,7 +26,7 @@ namespace CivOne.Advances
 		private static readonly string[] _page2 =
 		{
 			"Without an aqueduct no city grows",
-			"past size 6, and crowded cities",
+			"past size 7, and crowded cities",
 			"without one suffer PLAGUE.",
 		};
 

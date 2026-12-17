@@ -18,7 +18,7 @@ namespace CivOne.Buildings
 		{
 			"An AQUEDUCT carries fresh water to",
 			"the city, allowing it to grow",
-			"beyond SIZE 6.",
+			"beyond SIZE 7.",
 			"",
 			"It also wards off PLAGUE, which",
 			"strikes crowded cities that lack",
@@ -30,7 +30,7 @@ namespace CivOne.Buildings
 			"Requires CONSTRUCTION.",
 			"",
 			"Without one, a city stalls at",
-			"size 6 no matter how much food it",
+			"size 7 no matter how much food it",
 			"gathers. Build it before the",
 			"granary fills, or the surplus is",
 			"simply wasted.",

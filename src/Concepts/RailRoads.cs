@@ -21,6 +21,9 @@ namespace CivOne.Concepts
 			"",
 			"Units move along connected rails",
 			"for FREE — no movement is spent.",
+			"",
+			"Shift+O orders SETTLERS to lay rail",
+			"all the way to a tile you pick.",
 		};
 
 		private static readonly string[] _page2 =

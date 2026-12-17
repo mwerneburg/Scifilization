@@ -130,8 +130,8 @@ namespace CivOne
 				"Each stands once in all the world",
 				"and gives its builder a lasting",
 				"gift. If a rival finishes first,",
-				"switch to another wonder: the",
-				"shields carry over.",
+				"switch to another wonder or a",
+				"building: the shields carry over.",
 			],
 			GuideNote.Materials => [
 				$"We hold no {subject.ToUpperInvariant()}, so this",
