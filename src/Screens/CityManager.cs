@@ -158,6 +158,13 @@ namespace CivOne.Screens
 		// DrawTradeRoutes positions itself off this, so it is stated once.
 		private static int ResourcesPanelHeight(int fh) => 8 + 3 * (fh + 6) + 2 + 5 * (fh + 4) + 4;
 
+		private const byte TaxColour     = CassetteTheme.PHOS_DIM;
+		private const byte ScienceColour = CassetteTheme.OK;
+		private const byte LuxuryColour  = CassetteTheme.CYAN;
+
+		internal static (int value, byte color)[] TradeParts(City city) =>
+			[(city.TradeTaxes, TaxColour), (city.TradeScience, ScienceColour), (city.TradeLuxuries, LuxuryColour)];
+
 		private void DrawResources()
 		{
 			int px = ColLeftX;
@@ -187,8 +194,9 @@ namespace CivOne.Screens
 			this.DrawCassetteMeter(shldLabel, _city.Shields, Math.Max(1, prodCost), cx, cy, cw);
 			cy += meterH;
 
-			// Trade meter
-			this.DrawCassetteMeter($"+{_city.TradeTotal} TRADE", _city.TradeTotal, Math.Max(1, _city.TradeTotal + 4), cx, cy, cw);
+			// Trade: nothing is stored, so the bar shows how the sliders share it out, in the
+			// OUTPUT panel's colours. It was measured against trade + 4, which meant nothing.
+			this.DrawCassetteSplit($"+{_city.TradeTotal} TRADE", cx, cy, cw, TradeParts(_city));
 			cy += meterH;
 
 			this.DrawCassetteDivider(cx, cy + 1, cw);
@@ -457,9 +465,9 @@ namespace CivOne.Screens
 			// TAX/SCIENCE/LUXURY lines above, which is the rest of that same sentence.
 			(string label, int rate, int value, byte color)[] rows =
 			{
-				("TAX",     taxRate * 10, _city.Taxes,          CassetteTheme.PHOS_DIM),
-				("SCIENCE", sciRate * 10, _city.Science,        CassetteTheme.OK),
-				("LUXURY",  luxRate * 10, _city.Luxuries,       CassetteTheme.CYAN),
+				("TAX",     taxRate * 10, _city.Taxes,          TaxColour),
+				("SCIENCE", sciRate * 10, _city.Science,        ScienceColour),
+				("LUXURY",  luxRate * 10, _city.Luxuries,       LuxuryColour),
 				("OUTPUT",  -1,           _city.EconomicOutput, CassetteTheme.INK_HIGH),
 				("CULTURE", -1,           _city.CultureRate,    CassetteTheme.PHOS),
 			};

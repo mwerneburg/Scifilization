@@ -9,6 +9,7 @@
 
 using System;
 using System.Drawing;
+using System.Linq;
 using CivOne.Enums;
 using CivOne.IO;
 using static CivOne.Enums.TextAlign;
@@ -210,6 +211,37 @@ namespace CivOne.Graphics
 				bitmap.FillRectangle(sx, barY,     segW, 3, bg);
 				if (i < filled)
 					bitmap.FillRectangle(sx, barY, segW, 1, CassetteTheme.PHOS);
+			}
+			return bitmap;
+		}
+
+		// The meter's bar, always full and shared out in colour: what a total is made of, not
+		// how far along it is. Parts run left to right in the order given; a total smaller than
+		// the bar gets one segment a point, and an empty one the empty track.
+		public static IBitmap DrawCassetteSplit(this IBitmap bitmap, string label,
+			int x, int y, int w, params (int value, byte color)[] parts)
+		{
+			int fh = Resources.GetFontHeight(0);
+			bitmap.DrawText(label.ToUpper(), 0, CassetteTheme.INK_MID, x, y);
+
+			int total = parts.Sum(p => p.value);
+			int segments = total > 0 ? Math.Min(total, w / 6) : w / 6;
+			if (segments < 1) return bitmap;
+			int segW = Math.Max(1, (w - segments + 1) / segments);
+
+			for (int i = 0; i < segments; i++)
+			{
+				// The part that holds the middle of this segment's slice of the total.
+				byte color = CassetteTheme.BG2;
+				int upTo = 0;
+				foreach ((int value, byte partColor) in parts)
+				{
+					upTo += value;
+					if ((2 * i + 1) * total >= 2 * segments * upTo) continue;
+					color = partColor;
+					break;
+				}
+				bitmap.FillRectangle(x + i * (segW + 1), y + fh + 2, segW, 3, color);
 			}
 			return bitmap;
 		}
