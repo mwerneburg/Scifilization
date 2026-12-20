@@ -33,8 +33,6 @@ namespace CivOne
 				SplashData result = Decode(File.ReadAllBytes(path));
 				if (result == null)
 					Console.Error.WriteLine($"PngDecoder: Decode returned null for {path} (unsupported format?)");
-				else
-					Console.Error.WriteLine($"PngDecoder: loaded {result.Width}x{result.Height} from {path}");
 				return result;
 			}
 			catch (Exception ex)
