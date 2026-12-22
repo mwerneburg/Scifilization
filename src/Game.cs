@@ -1486,9 +1486,14 @@ namespace CivOne
 		// Refusing the claim leaves the tile at 255, so the first real civ through still
 		// takes it. That is the point: a legion walking past a river in 3000 BC should not
 		// deny it to the settlers who arrive in 1200 AD.
+		//
+		// Nor is anything discovered once the Apollo Program has shown the whole world to
+		// everyone: a Dirigible crossing a tile every map already shows has found nothing
+		// (the user, Dec 2026; 27,492 tiles were still unclaimed on their turn-476 save).
+		// Credit already earned stands.
 		internal bool ClaimTile(int x, int y, byte playerIdx)
 		{
-			if (playerIdx == 0) return false;
+			if (playerIdx == 0 || WonderBuilt<ApolloProgram>()) return false;
 			if (FirstExplorer[x, y] != 255) return false;
 			FirstExplorer[x, y] = playerIdx;
 			return true;

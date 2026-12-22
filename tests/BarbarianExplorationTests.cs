@@ -91,6 +91,29 @@ namespace CivOne.Tests
 			Assert.Equal(before + 1, civ.ExplorationCredits);
 		}
 
+		// Once the Apollo Program shows everyone the whole map there is nothing left to
+		// discover: a Dirigible crossing an unclaimed tile earned a point per ten (the user, Dec
+		// 2026). What was earned before stays.
+		[Fact]
+		public void NothingIsDiscoveredAfterTheApolloProgram()
+		{
+			Sim.NewGame(width: 60, height: 40, competition: 4);
+			Game g = Game.Instance;
+			Player civ = ACiv(g);
+			(int x0, int y0) = AnUnclaimedTile(g);
+			civ.Explore(x0, y0, 0);
+			int earned = civ.ExplorationCredits;
+			Assert.True(earned > 0, "fixture: nothing earned before Apollo");
+
+			g.AddCity(civ, 0, 30, 20)!.AddWonder(new CivOne.Wonders.ApolloProgram());
+			Assert.True(g.WonderBuilt<CivOne.Wonders.ApolloProgram>(), "fixture: Apollo not built");
+			(int x, int y) = AnUnclaimedTile(g);
+			civ.Explore(x, y, 0);
+
+			Assert.Equal(255, g.FirstExplorer[x, y]);
+			Assert.Equal(earned, civ.ExplorationCredits);
+		}
+
 		// Saves already on disk carry the dead claims baked in, and a game in progress would
 		// keep them forever. The load path releases them — without this the fix does nothing
 		// for any game already being played.
