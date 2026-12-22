@@ -23,6 +23,7 @@ namespace CivOne.Governments
 			"that believes it is losing. No",
 			"player may adopt it; it is what",
 			"you face across the border.",
+			"It tears up every TRIBUTE pact.",
 			"",
 			"Its people feel no weariness of",
 			"war and its armies are cheap to",

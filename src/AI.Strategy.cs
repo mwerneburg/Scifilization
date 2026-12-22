@@ -1655,12 +1655,31 @@ namespace CivOne
 			if (Player.Government is Gov.Fascism) FascismRises();
 		}
 
+		// A Fascist state honours no tribute, paid or received (the user, Dec 2026): each deal
+		// renews a hundred-turn treaty every turn, and at war's edge that treaty covered most of
+		// its neighbours. The goodwill the deal bought goes with it, before the grudge falls.
+		private void RepudiateTribute()
+		{
+			foreach (Player other in Player.TributePayers.Concat(Player.TributeProtectors).Distinct().ToArray())
+			{
+				Player.DissolveTribute(other);
+				other.DissolveTribute(Player);
+				Player.SetPeaceTreaty(other, 0);
+				other.SetPeaceTreaty(Player, 0);
+				Player.SetAttitudeBonus(other, Math.Min(0, Player.AttitudeToward(other)));
+				other.SetAttitudeBonus(Player, Math.Min(0, other.AttitudeToward(Player)));
+				if (other.IsHuman)
+					GameTask.Enqueue(Message.Advisor(Advisor.Foreign, true, $"The {Player.TribeNamePlural}", "tear up our tribute pact!"));
+			}
+		}
+
 		// Every other nation holds a grudge against a Fascist state from the day it rises, and
 		// the world's newspapers say so.
 		private const int FascistGrudgeTurns = 50;
 		private void FascismRises()
 		{
 			Log($"{Player.TribeName}: Fascism");
+			RepudiateTribute();
 			foreach (Player p in Game.Players.Where(p => p is not null && p != Player && !p.IsDestroyed()
 			         && Game.PlayerNumber(p) != 0 && !(p.Civilization is TheOthers or TheThing or Skynet or Federation)))
 				p.AddGrudge(Player, FascistGrudgeTurns);
@@ -2387,6 +2406,10 @@ namespace CivOne
 			{
 				if (enemy == Player || enemy.IsDestroyed()) continue;
 				if (Player.IsAtWar(enemy)) continue;
+				// A treaty bars the declaration (Player.DeclareWar returns without a word), so a roll
+				// won here did nothing and still spent the turn's one war. Fascist civs in four
+				// headless games lost 571 of 596 that way (Dec 2026).
+				if (Player.HasPeaceTreaty(enemy)) continue;
 				if (outsidersAbroad && !Game.IsOutsider(enemy)) continue;
 				if (!IsNeighbor(enemy)) continue;
 				bool fascist = Player.Government is Gov.Fascism;

@@ -310,6 +310,37 @@ namespace CivOne.Tests
 			Assert.Contains("Message:Newspaper", Probes());
 		}
 
+		// It honours no tribute, paid or received: each deal kept a hundred-turn treaty alive, and
+		// those treaties stopped most of the wars a Fascist state tried to start.
+		[Fact]
+		public void ItTearsUpItsTributeDeals()
+		{
+			(Game g, Player w, Player[] others) = AWorld();
+			Player[] ais = others.Where(p => !(p.Civilization is Civilizations.Olvir)).ToArray();
+			Player payer = ais.First(p => p == g.HumanPlayer), protector = ais.First(p => p != g.HumanPlayer);
+			payer.EstablishTribute(w, 10);
+			w.EstablishTribute(protector, 10);
+			Assert.True(w.HasPeaceTreaty(payer) && w.HasPeaceTreaty(protector), "fixture: tribute brought no treaty");
+			w.Government = new Anarchy();
+			g.Progress(g.PlayerNumber(protector)).EconStreak = Game.EconomicHoldTurns / 2;
+			CivOne.AI ai = CivOne.AI.Instance(w)!;
+			typeof(CivOne.AI).GetField("_warAmbition", BindingFlags.NonPublic | BindingFlags.Instance)!.SetValue(ai, 25);
+			Sim.ClearTasks();
+
+			ai.ChooseGovernment();
+
+			Assert.IsType<Fascism>(w.Government);
+			Assert.False(payer.PaysTributeTo(w));
+			Assert.False(w.PaysTributeTo(protector));
+			foreach (Player p in new[] { payer, protector })
+			{
+				Assert.False(w.HasPeaceTreaty(p) || p.HasPeaceTreaty(w), $"{p.TribeName}: the treaty stands");
+				Assert.False(w.HasAttitudeBonus(p), $"{p.TribeName}: the goodwill stands");
+				Assert.True(p.HasGrudge(w), $"{p.TribeName} bears no grudge");
+			}
+			Assert.Contains("Message:AdvisorMessage", Probes());   // the human is told of theirs
+		}
+
 		// Standing down is announced, as the rising was.
 		[Fact]
 		public void StandingDownIsNews()
