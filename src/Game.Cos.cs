@@ -428,6 +428,7 @@ namespace CivOne
 					ConquestVictoryFired    = _conquestVictoryFired,
 					DiasporaFired           = _diasporaFired,
 					ScoreHistory         = _scoreHistory.Select(s => s.ToList()).ToList(),
+					ScoresCountCitizens  = true,
 					CultureHistory       = _cultureHistory.Select(s => s.ToList()).ToList(),
 					PopulaceHistory      = _populaceHistory.Select(s => s.ToList()).ToList(),
 					OutputHistory        = _outputHistory.Select(s => s.ToList()).ToList(),
@@ -471,6 +472,7 @@ namespace CivOne
 				_instance.GiveTheHumanADomePieceIfNeeded();
 				_instance.RepickAiCityTiles();
 				_instance.ClearGhostWars();
+				if (!cos.Game!.ScoresCountCitizens) _instance.RecountOldScores();
 				WLTKNotifications.Clear();
 			DisorderNotifications.Clear();
 				DecisionLogger.BeginGame(cos.Game?.DecisionGameId);
@@ -1190,6 +1192,38 @@ namespace CivOne
 			for (int i = 0; i < _players.Count && i < cos.Players.Count; i++)
 				if (_players[i] is Player p && cos.Players[i].SpyMissions is { Count: > 0 } missions)
 					AI.Instance(p).RestoreSpyMissions(missions);
+		}
+
+		// Player.Score counted population until Dec 2026, some four times what it counts now, so
+		// a game begun under the old rule graphed as every civ collapsing on one turn. This
+		// redraws the old turns by the new rule, once, on the first load. Citizens, culture and
+		// arms were recorded every turn. The rest (advances, wonders, exploration, milestones)
+		// was not: it is taken to have grown evenly to today's figure, and never to more than
+		// the recorded score leaves room for. Turns already scored by the new rule fit the same
+		// sum, so a history that is part old and part new needs no join found in it.
+		private void RecountOldScores()
+		{
+			int n = _scoreHistory.Count;
+			if (_cultureHistory.Count != n || _populaceHistory.Count != n) return;   // too old to redraw
+			bool arms = _militaryHistory.Count == n;
+			static int At(int[] row, int col) => col < row.Length ? row[col] : 0;
+
+			for (int i = 0; i < _players.Count; i++)
+			{
+				if (_players[i] is not Player p) continue;
+				int col = i + 1;
+				int restNow = p.Score - p.Cities.Sum(c => (int)c.Size) * 2 - p.CultureRate
+				            - MilitaryStrength(p) / Player.ShieldsPerMilitaryPoint;
+				for (int t = 0; t < n; t++)
+				{
+					if (col >= _scoreHistory[t].Length) continue;
+					int counted = At(_populaceHistory[t], col) * 2
+					            + (arms ? At(_militaryHistory[t], col) / Player.ShieldsPerMilitaryPoint : 0);
+					int culture = t == 0 ? 0 : Math.Max(0, At(_cultureHistory[t], col) - At(_cultureHistory[t - 1], col));
+					int room = Math.Max(0, _scoreHistory[t][col] - counted);
+					_scoreHistory[t][col] = counted + culture + Math.Min(room, (int)((long)restNow * (t + 1) / n));
+				}
+			}
 		}
 
 		private void RepickAiCityTiles()

@@ -179,6 +179,9 @@ namespace CivOne.Persistence
 		public bool DiasporaFired { get; set; }
 		// Each inner list: [gameTurn, score0, score1, ..., scoreN]
 		public List<List<int>> ScoreHistory { get; set; } = null!;
+		// The rule the scores above are counted by. Absent (false) before Dec 2026: see
+		// Game.RecountOldScores.
+		public bool ScoresCountCitizens { get; set; }
 		public List<List<int>> CultureHistory { get; set; } = null!;
 		public List<List<int>> PopulaceHistory { get; set; } = null!;
 		public List<List<int>> OutputHistory { get; set; } = null!;
