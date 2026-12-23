@@ -28,6 +28,10 @@ namespace CivOne.Buildings
 			"unaffected, the size-driven leak",
 			"that troubles metropolitan",
 			"administrations is eliminated.",
+			"",
+			"Its officers also catch every enemy",
+			"agent sent to the city. A rival that",
+			"has lost one there stays away.",
 		};
 
 		private static readonly string[] _page2 =

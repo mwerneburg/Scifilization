@@ -190,6 +190,9 @@ namespace CivOne.Units
 						return true;
 					}
 
+					// Whatever comes of it, the sender remembers this city (AI.WorthAnAgent).
+					AI.Instance(Player).NoteSpyMission(target);
+
 					// Counter-espionage: a resident Diplomat has a 50 % chance of catching the spy
 					if (target.Tile.Units.Any(u => u.Owner == target.Owner && u is Diplomat)
 					    && Common.Random.Next(2) == 0)
@@ -253,12 +256,15 @@ namespace CivOne.Units
 
 					if (advance is not null)
 					{
-						// Steal technology — notify if the human is involved on either side
+						// Steal technology — notify if the human is involved on either side.
+						// The agent is spent and the city locked now, not when the task ends: the
+						// Autopilot's agent outlived a theft still in the queue and stole again, up
+						// to 12 advances in one turn (Dec 2026).
+						target.TechStolen = true;
+						Game.DisbandUnit(this);
 						GameTask task = new Tasks.GetAdvance(Player, advance, "Stolen");
 						task.Done += (s, a) =>
 						{
-							target.TechStolen = true;
-							Game.DisbandUnit(this);
 							if (target.Player == Human || Player == Human)
 								GameTask.Insert(Message.Spy("Spies report:", $"{Player.TribeName} steal", $"{advance.Name}"));
 						};

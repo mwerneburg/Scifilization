@@ -314,6 +314,9 @@ namespace CivOne.Persistence
 		// The AI's colony register (AI.Strategy): overseas sites its ships have surveyed, as
 		// { x, y, score, surveyedTurn }. Absent on saves before Dec 2026 and for civs with none.
 		public List<int[]>? ColonySites { get; set; }
+		// Cities the AI's agents have worked on (AI.Strategy), as { x, y, turn, policed 0/1 }.
+		// Absent on saves before Dec 23 2026 and for civs with none.
+		public List<int[]>? SpyMissions { get; set; }
 	}
 
 	public class CosTribute

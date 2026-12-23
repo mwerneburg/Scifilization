@@ -255,6 +255,7 @@ namespace CivOne
 				                   .Select(e => new CosCountdown { Player = e.Key, Turns = e.Value })
 				                   .ToList(),
 					ColonySites      = AI.Existing(player)?.ColonySiteEntries() is { Count: > 0 } sites ? sites : null,
+					SpyMissions      = AI.Existing(player)?.SpyMissionEntries() is { Count: > 0 } missions ? missions : null,
 					CityNamesSkipped = player.CityNamesSkipped,
 					Anarchy          = player.AnarchyTurnsLeft != 0 ? (int?)player.AnarchyTurnsLeft : null,
 					Visibility       = PackVisibility(vis),
@@ -465,6 +466,7 @@ namespace CivOne
 				AI.ResetInstances();   // see AI._instances: keyed by a slot index, not identity
 				_instance = new Game(cos);
 				_instance.RestoreColonyRegisters(cos);
+				_instance.RestoreSpyMissions(cos);
 				_instance.FixDomeAssignmentsIfNeeded();
 				_instance.GiveTheHumanADomePieceIfNeeded();
 				_instance.RepickAiCityTiles();
@@ -1181,6 +1183,13 @@ namespace CivOne
 			for (int i = 0; i < _players.Count && i < cos.Players.Count; i++)
 				if (_players[i] is Player p && cos.Players[i].ColonySites is { Count: > 0 } sites)
 					AI.Instance(p).RestoreColonySites(sites);
+		}
+
+		private void RestoreSpyMissions(CosFile cos)
+		{
+			for (int i = 0; i < _players.Count && i < cos.Players.Count; i++)
+				if (_players[i] is Player p && cos.Players[i].SpyMissions is { Count: > 0 } missions)
+					AI.Instance(p).RestoreSpyMissions(missions);
 		}
 
 		private void RepickAiCityTiles()

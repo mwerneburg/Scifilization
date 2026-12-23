@@ -2742,6 +2742,39 @@ namespace CivOne
 			}
 		}
 
+		// ── what our agents have learned ─────────────────────────────────────
+		//
+		// The nearest city is always the nearest city, so every Diplomat went to the same one,
+		// police or no police, for the rest of the game (the user, Dec 2026). A civ now sends
+		// one agent at a time, leaves a city alone for as long as a theft locks it, and does
+		// not go back to one whose police have shown themselves until the station is gone.
+		private readonly Dictionary<(int X, int Y), (int Turn, bool Policed)> _spyMissions = new();
+
+		internal void NoteSpyMission(City city) =>
+			_spyMissions[(city.X, city.Y)] = ((int)Game.GameTurn, city.HasBuilding<PoliceStation>());
+
+		private bool WorthAnAgent(City city)
+		{
+			// An envoy opening an embassy is no spy: police do not stop one (Diplomat.Confront).
+			if (city.Owner != 0 && city.Player is Player host && !Player.IsAtWar(host) && !Player.HasEmbassy(host)) return true;
+			if (!_spyMissions.TryGetValue((city.X, city.Y), out var last)) return true;
+			if (last.Policed && city.HasBuilding<PoliceStation>()) return false;
+			return (int)Game.GameTurn - last.Turn >= City.TechStealCooldown;
+		}
+
+		// Scans every unit: ask it of a city already picked, never of the whole roster.
+		private bool AgentBoundFor(City city, IUnit agent) => Game.GetUnits().Any(u =>
+			u != agent && u.Owner == agent.Owner && u is Diplomat && u.Goto == new Point(city.X, city.Y));
+
+		internal List<int[]> SpyMissionEntries() =>
+			_spyMissions.Select(m => new[] { m.Key.X, m.Key.Y, m.Value.Turn, m.Value.Policed ? 1 : 0 }).ToList();
+
+		internal void RestoreSpyMissions(IEnumerable<int[]> entries)
+		{
+			foreach (int[] e in entries)
+				if (e is { Length: 4 }) _spyMissions[(e[0], e[1])] = (e[2], e[3] != 0);
+		}
+
 		private void RecordColonySite(ITile tile, int score)
 		{
 			var key = (tile.X, tile.Y);
@@ -3747,7 +3780,7 @@ namespace CivOne
 				if (!Game.GetUnits().Any(u => u.Owner == own && u is Dirigible) && !Raising<Dirigible>(muster))
 					muster.PrependProduction(new Dirigible());
 				if (!Game.GetUnits().Any(u => u.Owner == own && u is Diplomat && u.Tile?.ContinentId == home) && !Raising<Diplomat>(muster)
-				    && Player.HasAdvance<Writing>())
+				    && WorthAnAgent(target) && Player.HasAdvance<Writing>())
 					muster.PrependProduction(new Diplomat());
 			}
 			// No attacker to build: BestAttacker's last resort is a Militia, which the group never
@@ -4481,7 +4514,8 @@ namespace CivOne
 
 				// ...and overseas it boards at the muster city, to be set down with them.
 				if (_attackTarget is not null && !WithinMarch(unit, _attackTarget) && Airlift(_attackTarget)
-				    && Muster(_attackTarget) is City dock && dock.Tile.ContinentId == myContinent)
+				    && Muster(_attackTarget) is City dock && dock.Tile.ContinentId == myContinent
+				    && WorthAnAgent(_attackTarget))
 				{
 					Point at = new Point(dock.X, dock.Y);
 					byte ownM = Game.PlayerNumber(Player);
@@ -4500,9 +4534,7 @@ namespace CivOne
 				if (_attackTarget?.Tile is not null && sameContinent(_attackTarget))
 				{
 					Point aim = new Point(_attackTarget.X, _attackTarget.Y);
-					byte ownD = Game.PlayerNumber(Player);
-					bool covered = Game.GetUnits().Any(u => u != unit && u.Owner == ownD && u is Diplomat && u.Goto == aim);
-					if (!covered && FirstStepReachable(_attackTarget))
+					if (WorthAnAgent(_attackTarget) && !AgentBoundFor(_attackTarget, unit) && FirstStepReachable(_attackTarget))
 					{
 						unit.Goto = aim;
 						return;
@@ -4533,14 +4565,16 @@ namespace CivOne
 					// nothing for an autopiloted human and the search falls through to foreign
 					// cities below, which is the correct target.
 					Game.GetCities()
-					    .Where(c => c.Player == human && c.Player != Player && Player.Visible(c.X, c.Y) && sameContinent(c))
+					    .Where(c => c.Player == human && c.Player != Player && Player.Visible(c.X, c.Y) && sameContinent(c) && WorthAnAgent(c))
 					    .OrderBy(c => Common.DistanceToTile(unit.X, unit.Y, c.X, c.Y))
+					    .Where(c => !AgentBoundFor(c, unit))
 					    .Take(MaxProbes)
 					    .FirstOrDefault(FirstStepReachable)
 					??
 					Game.GetCities()
-					    .Where(c => c.Player != Player && Player.Visible(c.X, c.Y) && sameContinent(c))
+					    .Where(c => c.Player != Player && Player.Visible(c.X, c.Y) && sameContinent(c) && WorthAnAgent(c))
 					    .OrderBy(c => Common.DistanceToTile(unit.X, unit.Y, c.X, c.Y))
+					    .Where(c => !AgentBoundFor(c, unit))
 					    .Take(MaxProbes)
 					    .FirstOrDefault(FirstStepReachable);
 				if (target is not null) { unit.Goto = new Point(target.X, target.Y); return; }

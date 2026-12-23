@@ -367,7 +367,7 @@ namespace CivOne
 		// Stored as the turn of the last theft so the lock expires on its own; 0 = never/expired.
 		// The public bool keeps the rest of the codebase (and the COS save) unchanged: it reads
 		// true only while still on cooldown, and `= true` stamps the current turn.
-		private const int TechStealCooldown = 20;
+		internal const int TechStealCooldown = 20;
 		private int _techStolenTurn = 0;
 		public bool TechStolen
 		{

@@ -406,7 +406,10 @@ namespace CivOne
 		internal void SetCulture(int culture) => _culture = culture; // COS load
 
 		public int Score =>
-			Population / 5000 +                      // 2 pts per 10,000 people
+			// Citizens, not Population: a city's population grows with the square of its size, so
+			// it was nearly the whole score, and nothing built inside a city showed (Dec 2026).
+			Cities.Sum(c => (int)c.Size) * 2 +       // 2 pts per citizen
+			CultureRate +                            // 1 pt per culture earned each turn
 			_advances.Count * 3 +                    // 3 pts per advance
 			Cities.Sum(c => c.Wonders.Length) * 4 +  // 4 pts per wonder
 			_futureTechs * 5 +                       // 5 pts per future tech
