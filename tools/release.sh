@@ -17,7 +17,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export PATH=$PATH:/opt/homebrew/bin/dotnet
-export DOTNET_ROOT=${DOTNET_ROOT:-/opt/homebrew/Cellar/dotnet/10.0.300/libexec}
+export DOTNET_ROOT=${DOTNET_ROOT:-/opt/homebrew/opt/dotnet/libexec}
 
 INFO=shared/Properties/AssemblyInfo.cs
 V=${1:-}

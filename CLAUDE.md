@@ -41,7 +41,7 @@ Environment (also in `build.sh`, which builds and runs the game):
 
 ```bash
 export PATH=$PATH:/opt/homebrew/bin/dotnet
-export DOTNET_ROOT=/opt/homebrew/Cellar/dotnet/10.0.300/libexec
+export DOTNET_ROOT=/opt/homebrew/opt/dotnet/libexec
 ```
 
 Both projects must build clean — the core is `netstandard2.0` (so no `init`

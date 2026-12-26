@@ -5,17 +5,19 @@
 # Self-contained (no .NET install needed) with libSDL2 bundled beside the executable, where
 # Program.RegisterNativeResolver looks first. Ad-hoc signed, not notarized: the first launch
 # is refused until the player clicks Open Anyway in System Settings > Privacy & Security.
-# ponytail: arm64 only. An Intel build needs an x86_64 libSDL2 (Homebrew here is arm64) and a
-# second publish with -r osx-x64; add it when someone asks.
+# ponytail: arm64 only. An Intel build needs a second publish with -r osx-x64 and the x86_64
+# half of the same SDL2 download; add it when someone asks.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export PATH=$PATH:/opt/homebrew/bin/dotnet
-export DOTNET_ROOT=${DOTNET_ROOT:-/opt/homebrew/Cellar/dotnet/10.0.300/libexec}
+export DOTNET_ROOT=${DOTNET_ROOT:-/opt/homebrew/opt/dotnet/libexec}
 
-SDL=${SDL2_DYLIB:-/opt/homebrew/lib/libSDL2.dylib}
+# The official libsdl-org build, the version the Windows zip carries. Not Homebrew's: since
+# Dec 2026 that is sdl2-compat, a shim that needs SDL3 installed on the player's Mac.
+SDL_VERSION=2.32.10
+SDL_SHA256=4a7ac31640d70214e848f994be8a12849c0f97918a7e6c2e27a40036166d1a7f
 VERSION=$(sed -n 's/.*AssemblyInformationalVersion("\(.*\)").*/\1/p' shared/Properties/AssemblyInfo.cs)
 [ -n "$VERSION" ] || { echo "no version in shared/Properties/AssemblyInfo.cs"; exit 1; }
-[ -f "$SDL" ] || { echo "libSDL2 not found at $SDL (brew install sdl2, or set SDL2_DYLIB)"; exit 1; }
 
 OUT=bin/package
 APP=$OUT/Scifilization.app
@@ -26,11 +28,20 @@ dotnet publish runtime/sdl/CivOne.SDL.csproj -c ReleaseMacOS -r osx-arm64 --self
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$OUT/publish/CivOne.SDL" "$APP/Contents/MacOS/Scifilization"
 tools/check_shipped_data.sh "$APP/Contents/MacOS/Scifilization"
-cp -L "$SDL" "$APP/Contents/MacOS/libSDL2.dylib"
+SDLDMG=bin/SDL2-$SDL_VERSION.dmg
+[ -f "$SDLDMG" ] || curl -fsSL -o "$SDLDMG" \
+	"https://github.com/libsdl-org/SDL/releases/download/release-$SDL_VERSION/SDL2-$SDL_VERSION.dmg"
+echo "$SDL_SHA256  $SDLDMG" | shasum -a 256 -c - >/dev/null \
+	|| { rm -f "$SDLDMG"; echo "SDL2 download does not match its published checksum; removed it"; exit 1; }
+hdiutil attach -quiet -nobrowse -readonly -mountpoint "$OUT/sdl" "$SDLDMG"
+lipo "$OUT/sdl/SDL2.framework/Versions/A/SDL2" -thin arm64 -output "$APP/Contents/MacOS/libSDL2.dylib" \
+	|| { hdiutil detach -quiet "$OUT/sdl"; exit 1; }
+hdiutil detach -quiet "$OUT/sdl"
 # Homebrew builds .NET from source and links the apphost against its own brotli, which a
-# player's Mac doesn't have: bundle it and point the executable at the copies.
+# player's Mac doesn't have: bundle it and point the executable at the copies. When Homebrew's
+# .NET is newer than the game's, the apphost is Microsoft's own, which links none.
 BROTLI=$(otool -L "$APP/Contents/MacOS/Scifilization" | awk '/libbrotlidec/{print $1}' | xargs dirname)
-for lib in common dec enc; do
+[ -z "$BROTLI" ] || for lib in common dec enc; do
 	cp -L "$BROTLI/libbrotli$lib.1.dylib" "$APP/Contents/MacOS/"
 	install_name_tool -change "$BROTLI/libbrotli$lib.1.dylib" "@executable_path/libbrotli$lib.1.dylib" \
 		"$APP/Contents/MacOS/Scifilization" 2>/dev/null

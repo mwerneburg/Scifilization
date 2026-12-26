@@ -11,7 +11,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export PATH=$PATH:/opt/homebrew/bin/dotnet
-export DOTNET_ROOT=${DOTNET_ROOT:-/opt/homebrew/Cellar/dotnet/10.0.300/libexec}
+export DOTNET_ROOT=${DOTNET_ROOT:-/opt/homebrew/opt/dotnet/libexec}
 
 SDL_VERSION=2.32.10
 SDL_SHA256=6cf9706eefd0a4a06dc764007934d428afaf029fabdd408a9e646048c91e18fb

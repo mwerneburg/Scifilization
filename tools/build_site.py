@@ -286,7 +286,7 @@ def export_civilopedia():
     env = dict(os.environ, CIVONE_SITE_EXPORT=str(dest))
     # Homebrew's dotnet, as build.sh sets it up, for shells that do not.
     env["PATH"] = env.get("PATH", "") + ":/opt/homebrew/bin"
-    env.setdefault("DOTNET_ROOT", "/opt/homebrew/Cellar/dotnet/10.0.300/libexec")
+    env.setdefault("DOTNET_ROOT", "/opt/homebrew/opt/dotnet/libexec")
     print("exporting the Civilopedia from the game (dotnet test, about a minute)...")
     run = subprocess.run(["dotnet", "test", str(ROOT / "tests/CivOne.Tests.csproj"),
                           "--filter", "FullyQualifiedName~CivOne.Tests.SiteExport"],

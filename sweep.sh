@@ -19,7 +19,7 @@
 set -euo pipefail
 
 export PATH=$PATH:/opt/homebrew/bin/dotnet
-export DOTNET_ROOT=/opt/homebrew/Cellar/dotnet/10.0.300/libexec
+export DOTNET_ROOT=/opt/homebrew/opt/dotnet/libexec
 
 CIVS="${CIVS:-3 5 7 9 11 13 15}"
 REPEATS="${REPEATS:-2}"
