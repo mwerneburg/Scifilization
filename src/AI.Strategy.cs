@@ -2147,6 +2147,7 @@ namespace CivOne
 			bool tempting = Game.Players.Any(p => p is not null && p != Player
 			        && !p.IsDestroyed() && Game.PlayerNumber(p) != 0
 			        && !Player.IsAtWar(p) && IsNeighbor(p)
+			        && !Player.HasPeaceTreaty(p)   // a war it could not declare
 			        && p.Cities.Length * 2 <= Player.Cities.Length
 			        && p.Cities.Length > 0);
 			if (!tempting) return;
@@ -2187,8 +2188,8 @@ namespace CivOne
 			// agree). Tribute is the *better* outcome than the existing make-peace random
 			// roll below for clearly losing civs — peace decays but tribute self-renews
 			// each turn the gold flows, so the small civ stops bleeding shields on
-			// futile attackers.
-			if (atWar)
+			// futile attackers. A Fascist state neither pays nor is paid: see RepudiateTribute.
+			if (atWar && Player.Government is not Gov.Fascism)
 			{
 				int ownPower = MilitaryScore(Player);
 				Player[] tributeCandidates = Game.Players
@@ -2196,6 +2197,7 @@ namespace CivOne
 				             && Game.PlayerNumber(p) != 0
 				             && !(p.Civilization is TheOthers or TheThing or Skynet or Federation) // the Registry takes cities, not gold; the Thing takes people; the network takes all
 				             && !Game.Instance.IsNuclearPariah(p)   // you do not buy off a pariah
+				             && p.Government is not Gov.Fascism
 				             && Player.IsAtWar(p)
 				             && Player.HasEmbassy(p)
 				             && ownPower * 2 < MilitaryScore(p))

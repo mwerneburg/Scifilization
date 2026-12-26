@@ -104,6 +104,16 @@ namespace CivOne.Tests
 				"an equal-sized neighbour should not tempt a republic into revolution");
 		}
 
+		// A treaty bars the war, so the neighbour behind it is no reason to revolt.
+		[Fact]
+		public void ATreatyPartnerIsNoTemptation()
+		{
+			var (big, small, ai) = ATemptedRepublic();
+			big.SetPeaceTreaty(small, 100);
+			Assert.False(DriveUntilWarFooting(ai),
+				"a neighbour under treaty should not tempt a republic into revolution");
+		}
+
 		// The payoff: while the appetite stands, the best government is a war government.
 		[Fact]
 		public void WhileOnAWarFootingTheBestGovernmentHasNoWarWeariness()

@@ -341,6 +341,66 @@ namespace CivOne.Tests
 			Assert.Contains("Message:AdvisorMessage", Probes());   // the human is told of theirs
 		}
 
+		// Nor does it sign another: a treaty with every loser would end the wars it rose for.
+		[Theory]
+		[InlineData(false, false, true)]   // fixture: two ordinary states do
+		[InlineData(true, false, false)]
+		[InlineData(false, true, false)]
+		public void ItSignsNoNewTribute(bool weakIsFascist, bool strongIsFascist, bool signs)
+		{
+			(Game g, Player w, Player[] others) = AWorld();
+			Player strong = others.First(p => p != g.HumanPlayer && !(p.Civilization is Civilizations.Olvir));
+			w.Government = weakIsFascist ? new Fascism() : new Communism();
+			strong.Government = strongIsFascist ? new Fascism() : new Communism();
+			ACity(g, w);
+			ACity(g, strong, 60, 25);
+			for (int i = 0; i < 5; i++) g.CreateUnit(UnitType.Knights, 60, 25, g.PlayerNumber(strong), false);
+			w.EstablishEmbassy(g.PlayerNumber(strong));
+			w.Gold = 500;
+			w.DeclareWar(strong);
+			Sim.ClearTasks();
+
+			CivOne.AI.Instance(w)!.ConsiderWar();
+
+			Assert.Equal(signs, w.PaysTributeTo(strong));
+		}
+
+		// ── its war economy ──────────────────────────────────────────────────
+
+		private static int ShieldsInATurn(IGovernment gov, bool atWar, IProduction item)
+		{
+			(Game g, Player w, Player[] others) = AWorld();
+			w.Government = gov;
+			City c = ACity(g, w);
+			if (atWar) w.DeclareWar(others.First(p => p != g.HumanPlayer));
+			c.SetProduction(item);
+			c.Shields = 1;   // not empty, so nothing re-plans the box
+			int income = c.ShieldIncome;
+			Assert.True(income >= 4, $"fixture: {income} shields a turn is too few to tell");
+			c.NewTurn();
+			Assert.Equal(item.GetType(), c.CurrentProduction.GetType());
+			return (c.Shields - 1) * 100 / income;
+		}
+
+		[Fact]
+		public void AtWarItBuildsItsArmiesHalfAsFastAgain() =>
+			Assert.InRange(ShieldsInATurn(new Fascism(), true, new Bomber()), 125, 150);
+
+		[Fact]
+		public void NothingElseIsBuiltFaster()
+		{
+			Assert.Equal(100, ShieldsInATurn(new Fascism(), true, new CivOne.Buildings.University()));
+			Assert.Equal(100, ShieldsInATurn(new Fascism(), true, new Transport()));
+		}
+
+		[Fact]
+		public void NoWarNoWarEconomy() =>
+			Assert.Equal(100, ShieldsInATurn(new Fascism(), false, new Bomber()));
+
+		[Fact]
+		public void NoOtherGovernmentHasIt() =>
+			Assert.Equal(100, ShieldsInATurn(new Communism(), true, new Bomber()));
+
 		// Standing down is announced, as the rising was.
 		[Fact]
 		public void StandingDownIsNews()

@@ -393,6 +393,15 @@ namespace CivOne
 		}
 
 		internal int ShieldIncome => ShieldTotal - ShieldCosts;
+
+		// The Fascist war economy (the user, Dec 2026): at war, a city building armed units
+		// builds them half as fast again. The regime started five times the wars of anybody
+		// else and took too few cities for it. Added as the shields go into the box, not in
+		// ShieldTotal, so it raises no pollution and pays for no upkeep or building.
+		private int WarEconomy(int income) =>
+			income > 0 && CurrentProduction is IUnit { Attack: > 0 } && Player.Government is Governments.Fascism
+			&& Game.Players.Any(p => p is not null && p != Player && !p.IsDestroyed() && Player.IsAtWar(p))
+				? income + income / 2 : income;
 		
 		internal int FoodCosts
 		{
@@ -2699,6 +2708,7 @@ namespace CivOne
 					// +25 % per difficulty step — double speed at Emperor.
 					if (Player != Human && Game.Difficulty > 0)
 						income += income * Game.Difficulty / 4;
+					income = WarEconomy(income);
 
 					// Bond-donor diversion: cities producing Infrastructure Bond under Adam Smith's
 					// Trading House export this turn's shields to the player pool instead of
