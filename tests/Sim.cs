@@ -243,7 +243,7 @@ namespace CivOne.Tests
 				{
 					if (!GameTask.Update())
 					{
-						if (++stuck >= StuckLimit) { DropCurrentTask(); stuck = 0; }
+						if (++stuck >= StuckLimit) { if (!CloseCaptureScreen()) DropCurrentTask(); stuck = 0; }
 					}
 					else stuck = 0;
 				}
@@ -367,6 +367,18 @@ namespace CivOne.Tests
 		}
 
 		// Discard the task at the head of the queue — see RunTurns.
+		// A human city changes hands when its capture picture CLOSES (BaseUnit.Confront). Dropped
+		// like any other screen, the city never fell: in seed 404 (Dec 2026) thirty-seven Lakota
+		// stood in an empty SGang Gwaay that stayed the human's to the end of the game.
+		private static bool CloseCaptureScreen()
+		{
+			if (typeof(GameTask).GetField("_currentTask", BindingFlags.NonPublic | BindingFlags.Static)!.GetValue(null)
+			    is not Tasks.Show { Displayed: { } screen } show) return false;
+			if (screen is not (Screens.CityView or Screens.EventArtScreen { ArtKey: null or "cityconquered" or "cityliberated" })) return false;
+			show.Closed(show, EventArgs.Empty);
+			return true;
+		}
+
 		private static void DropCurrentTask()
 		{
 			var list = (System.Collections.IList)typeof(GameTask)

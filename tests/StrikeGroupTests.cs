@@ -319,5 +319,23 @@ namespace CivOne.Tests
 
 			Assert.Equal(new Point(50, 25), spy.Goto);
 		}
+
+		// The harness itself: the city changes hands when the capture picture closes, and
+		// RunTurns used to drop the picture (Sim.CloseCaptureScreen).
+		[Fact]
+		public void HeadlessAHumanCityReallyFalls()
+		{
+			(Game g, Player us, _, _, _) = AWar();
+			City human = g.AddCity(g.HumanPlayer, 9, 40, 30)!;
+			human.Size = 5;
+			us.DeclareWar(g.HumanPlayer);
+			Sim.ClearTasks();
+			IUnit tank = Armor(g, us, 39, 30);
+			tank.MoveTo(1, 0);
+
+			Sim.RunTurns(1);
+
+			Assert.Equal(g.PlayerNumber(us), human.Owner);
+		}
 	}
 }
