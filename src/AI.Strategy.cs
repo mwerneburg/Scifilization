@@ -6703,7 +6703,27 @@ namespace CivOne
 
 		// ── exploration helpers ───────────────────────────────────────────────
 
-		internal ITile? BestExploreTile(IUnit unit) => BestExploreTileInner(unit);
+		// huts: false for the player's own Explorer, whose Barbarians are the player's to risk.
+		internal ITile? BestExploreTile(IUnit unit, bool huts = true) => BestExploreTileInner(unit, huts);
+
+		// Of equally good tiles, the one most nearly straight ahead, else any. Both scans below
+		// kept the first they met, and they start in the top left corner: open ground is a tie in
+		// every direction, so every Explorer set off north-west (the user, Dec 2026). Chance alone
+		// would have it zigzag over its own tracks.
+		private ITile? Onward(IUnit unit, List<ITile> ties)
+		{
+			if (ties.Count < 2) return ties.FirstOrDefault();
+			(double hx, double hy) = (unit as Explorer)?.Heading ?? (0, 0);
+			double Ahead(ITile t)
+			{
+				int dx = t.X - unit.X, dy = t.Y - unit.Y;
+				if (Math.Abs(dx) > Map.WIDTH / 2) dx -= Math.Sign(dx) * Map.WIDTH;   // round the date line
+				return (dx * hx + dy * hy) / Math.Sqrt(dx * dx + dy * dy);
+			}
+			double most = ties.Max(Ahead);
+			ITile[] ahead = ties.Where(t => Ahead(t) > most - 1e-9).ToArray();
+			return ahead[Common.Random.Next(ahead.Length)];
+		}
 
 		// How far from home a hut is "close". Was a flat 3, a Standard-map number: on Epic the
 		// hut bonus below was gone 15 tiles out, which is most of the world, and 28 of 99 huts
@@ -6734,12 +6754,12 @@ namespace CivOne
 			return best is not null && Common.GotoStep(unit, best.X, best.Y) is not null ? best : null;
 		}
 
-		private ITile? BestExploreTileInner(IUnit unit)
+		private ITile? BestExploreTileInner(IUnit unit, bool huts)
 		{
-			if (HomeHut(unit) is ITile home) return home;
+			if (huts && HomeHut(unit) is ITile home) return home;
 			int mapWidth = Map.WIDTH, mapHeight = Map.HEIGHT;
-			ITile? best = null;
-			int bestScore = 0; // only move if it adds value
+			var ties = new List<ITile>();
+			int bestScore = 1; // only move if it adds value
 			var ownCities = Player.Cities;
 
 			// Only consider land we can actually walk to, using the SHARED rule
@@ -6771,7 +6791,8 @@ namespace CivOne
 				// spawn hostile units, which is a real risk to a lone Explorer. So
 				// weight close-to-home huts highly and decay the bonus past HomeHutRadius.
 				// Direct-hit (tile.Hut) > adjacent (will step onto it next turn).
-				int hutBonus = tile.Hut ? 12
+				int hutBonus = !huts ? 0
+				             : tile.Hut ? 12
 				             : tile.GetBorderTiles().Any(bt => bt is not null && bt.Hut) ? 8
 				             : 0;
 				if (hutBonus > 0 && ownCities.Length > 0)
@@ -6781,8 +6802,10 @@ namespace CivOne
 				}
 
 				int score = CountUnseenTiles(tx, ty) - dist + hutBonus;
-				if (score > bestScore) { bestScore = score; best = tile; }
+				if (score > bestScore) { bestScore = score; ties.Clear(); }
+				if (score == bestScore) ties.Add(tile);
 			}
+			ITile? best = Onward(unit, ties);
 
 			// Misc-continent tiles (islands) can still be unreachable, so confirm the
 			// winner with a single path probe rather than discovering it every turn.
@@ -6800,7 +6823,7 @@ namespace CivOne
 		// the whole map, but runs only when the box is empty, and the walk or the sleep follows.
 		internal ITile? NearestFog(IUnit unit)
 		{
-			ITile? best = null;
+			var ties = new List<ITile>();
 			int bestDist = int.MaxValue;
 			for (int y = 0; y < Map.HEIGHT; y++)
 			for (int x = 0; x < Map.WIDTH; x++)
@@ -6809,8 +6832,10 @@ namespace CivOne
 				ITile tile = Map[x, y];
 				if (tile is null || tile.IsOcean || !LandReachable(unit, tile)) continue;
 				int dist = Common.DistanceToTile(unit.X, unit.Y, x, y);
-				if (dist < bestDist) { bestDist = dist; best = tile; }
+				if (dist < bestDist) { bestDist = dist; ties.Clear(); }
+				if (dist == bestDist) ties.Add(tile);
 			}
+			ITile? best = Onward(unit, ties);
 			return best is not null && Common.GotoStep(unit, best.X, best.Y) is not null ? best : null;
 		}
 

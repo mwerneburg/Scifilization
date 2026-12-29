@@ -31,66 +31,36 @@ namespace CivOne.Units
 			}
 		}
 
-		private int CountUnseenTiles(int x, int y)
-		{
-			int count = 0;
-			int w = Map.WIDTH, h = Map.HEIGHT;
-			for (int dy = -1; dy <= 1; dy++)
-			for (int dx = -1; dx <= 1; dx++)
-			{
-				int tx = (x + dx + w) % w;
-				int ty = y + dy;
-				if (ty < 0 || ty >= h) continue;
-				if (!Player.Visible(tx, ty)) count++;
-			}
-			return count;
-		}
+		// Which way it has been going, the latest steps weighing most (AI.Onward).
+		internal (double X, double Y) Heading { get; private set; }
 
-		private ITile? BestExploreTile()
+		// The AI's own search, less its taste for huts: the best ground close by, else the nearest
+		// unseen land it can walk to. This had a copy of its own, which would pick land across
+		// water and gave up once the 8 tiles around it were charted.
+		private void SetCourse()
 		{
-			int w = Map.WIDTH, h = Map.HEIGHT;
-			ITile? best = null;
-			int bestScore = 0;
-			for (int dy = -8; dy <= 8; dy++)
-			for (int dx = -8; dx <= 8; dx++)
-			{
-				if (dx == 0 && dy == 0) continue;
-				int tx = (X + dx + w) % w;
-				int ty = Y + dy;
-				if (ty < 0 || ty >= h) continue;
-				ITile tile = Map[tx, ty];
-				if (tile is null || tile.IsOcean) continue;
-				int dist = Common.DistanceToTile(X, Y, tx, ty);
-				int score = CountUnseenTiles(tx, ty) - dist;
-				if (score > bestScore) { bestScore = score; best = tile; }
-			}
-			return best;
+			AI ai = AI.Instance(Player);
+			ITile? dest = ai.BestExploreTile(this, huts: false);
+			if (dest is null || Common.GotoStep(this, dest.X, dest.Y) is null) dest = ai.NearestFog(this);
+			if (dest is not null)
+				Goto = new Point(dest.X, dest.Y);
+			else
+				AutoExplore = false;
 		}
 
 		public override void NewTurn()
 		{
 			base.NewTurn();
-			if (AutoExplore && Goto.IsEmpty)
-			{
-				ITile? dest = BestExploreTile();
-				if (dest is not null)
-					Goto = new Point(dest.X, dest.Y);
-				else
-					AutoExplore = false;
-			}
+			if (AutoExplore && Goto.IsEmpty) SetCourse();
 		}
 
 		protected override void MovementDone(ITile previousTile)
 		{
 			base.MovementDone(previousTile);
-			if (AutoExplore && Goto.IsEmpty && (MovesLeft > 0 || PartMoves > 0))
-			{
-				ITile? dest = BestExploreTile();
-				if (dest is not null)
-					Goto = new Point(dest.X, dest.Y);
-				else
-					AutoExplore = false;
-			}
+			int dx = X - previousTile.X;
+			if (Math.Abs(dx) > 1) dx = -Math.Sign(dx);   // round the date line
+			Heading = (Heading.X / 2 + dx, Heading.Y / 2 + Y - previousTile.Y);
+			if (AutoExplore && Goto.IsEmpty && (MovesLeft > 0 || PartMoves > 0)) SetCourse();
 		}
 
 		private MenuItem<int> MenuAutoExplore() => MenuItem<int>
@@ -99,11 +69,7 @@ namespace CivOne.Units
 			.OnSelect((s, a) =>
 			{
 				AutoExplore = true;
-				ITile? dest = BestExploreTile();
-				if (dest is not null)
-					Goto = new Point(dest.X, dest.Y);
-				else
-					AutoExplore = false;
+				SetCourse();
 			});
 
 		public override IEnumerable<MenuItem<int>> MenuItems
