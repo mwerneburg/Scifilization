@@ -181,9 +181,11 @@ namespace CivOne.Screens.Reports
 				this.DrawText($"{totalTaxes}{GOLD} {totalLux}{LUXURIES} {totalScience}{SCIENCE}", 0,
 					CassetteTheme.PHOS_DIM, MARGIN, yy);
 				yy += fh;
-				if (totalScience > 0 && yy <= Height - 8)
+				// Research Grants are shields, not trade: in the turns, not in the split above.
+				int rate = Human.ResearchRate;
+				if (rate > 0 && yy <= Height - 8)
 				{
-					this.DrawText($"Discoveries: {(int)Math.Ceiling((double)Human.ScienceCost / totalScience)} turns", 0, CassetteTheme.INK_HIGH, MARGIN, yy);
+					this.DrawText($"Discoveries: {(int)Math.Ceiling((double)Human.ScienceCost / rate)} turns", 0, CassetteTheme.INK_HIGH, MARGIN, yy);
 				}
 			}
 		}

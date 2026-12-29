@@ -505,6 +505,10 @@ namespace CivOne
 		
 		public int Science { get; internal set; }
 
+		// Research coming in a turn: the cities' own science, and shields from Research Grants.
+		internal int GrantScience => Cities.Sum(c => c.GrantScience);
+		internal int ResearchRate => Cities.Sum(c => Math.Max(0, (int)c.Science)) + GrantScience;
+
 		public int Pollution => Cities.Sum(c => c.SmokeStacks);
 
 		public void AddAdvance(IAdvance? advance, bool setOrigin = true)

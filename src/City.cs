@@ -394,6 +394,11 @@ namespace CivOne
 
 		internal int ShieldIncome => ShieldTotal - ShieldCosts;
 
+		// What a Research Grant here adds to the player's research next turn, for the advisors'
+		// estimates; NewTurn does the converting. A riot stops it, except on Autopilot.
+		internal int GrantScience => CurrentProduction is ResearchGrant && (!IsInDisorder || Settings.Instance.Autopilot)
+			? Math.Max(0, ShieldIncome) : 0;
+
 		// The Fascist war economy (the user, Dec 2026): at war, a city building armed units
 		// builds them half as fast again. The regime started five times the wars of anybody
 		// else and took too few cities for it. Added as the shields go into the box, not in

@@ -483,11 +483,16 @@ namespace CivOne.Screens.Reports
 				}
 				int fh = Resources.GetFontHeight(0);
 				// Same rate as the trade report's "Discoveries" line.
-				int rate = Game.GetCities().Where(c => Human == c.Owner && c.Size > 0).Sum(c => Math.Max(0, (int)c.Science));
-				string? turns = TurnsText(Human.ScienceCost, Human.Science, rate);
+				string? turns = TurnsText(Human.ScienceCost, Human.Science, Human.ResearchRate);
 				if (turns is not null)
 					this.DrawText(turns, 0, CassetteTheme.INK_MID, Width / 2, labelY + fh, TextAlign.Center);
 				_treeTop = labelY + fh * (turns is null ? 1 : 2) + 2;
+				// On a line of its own: beside the turns it ran off a 320-wide screen.
+				if (Human.GrantScience > 0)
+				{
+					this.DrawText($"{Human.GrantScience} a turn from Research Grants", 0, CassetteTheme.INK_MID, Width / 2, _treeTop - 2, TextAlign.Center);
+					_treeTop += fh;
+				}
 			}
 			else
 			{

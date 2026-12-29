@@ -7,9 +7,11 @@
 // would quietly do nothing at all.
 
 using System.Linq;
+using System.Reflection;
 using CivOne;
 using CivOne.Advances;
 using CivOne.Buildings;
+using CivOne.Screens.Reports;
 using CivOne.Tiles;
 
 namespace CivOne.Tests
@@ -52,6 +54,65 @@ namespace CivOne.Tests
 			Assert.Equal(0, city.Shields);
 			Assert.True(player.Science >= income,
 				$"expected at least {income} science from the grant, got {player.Science}");
+		}
+
+		// The advisors' estimate left the grants out, so their turns ran long (the user, Dec 2026).
+		// Held to what a turn really brings in.
+		[Fact]
+		public void TheEstimateIsWhatATurnBringsIn()
+		{
+			City city = GrantCity(out Player player);
+			player.Science = 0;
+			city.Food = 10;   // or it starves a size mid-turn, and its science with it
+			Assert.True(city.ShieldIncome > 0, "the fixture city makes no shields");
+			int rate = player.ResearchRate;
+			Assert.Equal(city.ShieldIncome, player.GrantScience);
+
+			city.NewTurn();
+
+			Assert.Equal(player.Science, rate);
+		}
+
+		[Fact]
+		public void ARiotingCitysGrantIsNotCounted()
+		{
+			bool auto = Settings.Instance.Autopilot;
+			Settings.Instance.Autopilot = false;
+			try
+			{
+				City city = GrantCity(out Player player);
+				for (byte size = 5; size <= 20 && !city.IsInDisorder; size++) { city.Size = size; city.ResetResourceTiles(); }
+				Assert.True(city.IsInDisorder, "fixture: no riot");
+				Assert.True(city.ShieldIncome > 0, "the fixture city makes no shields");
+
+				Assert.Equal(0, player.GrantScience);
+			}
+			finally { Settings.Instance.Autopilot = auto; }
+		}
+
+		// The science report gives the grants a line of their own, above the tree.
+		[Fact]
+		public void TheScienceReportShowsTheGrants()
+		{
+			City city = GrantCity(out Player player);
+			player.CurrentResearch = new Alphabet();
+			int TreeTop() => (int)typeof(ScienceReport).GetField("_treeTop", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(new ScienceReport())!;
+			Assert.True(player.GrantScience > 0, "the fixture city makes no shields");
+			int with = TreeTop();
+
+			city.SetProduction(new Granary());
+
+			Assert.Equal(CivOne.Graphics.Resources.Instance.GetFontHeight(0), with - TreeTop());
+		}
+
+		// Any other production is banked for itself, not research.
+		[Fact]
+		public void AnOrdinaryBuildAddsNothing()
+		{
+			City city = GrantCity(out Player player);
+			city.SetProduction(new Granary());
+
+			Assert.Equal(0, player.GrantScience);
 		}
 
 		// The standing commitment: it is never completed, even when shields arrive from
