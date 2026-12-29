@@ -3719,9 +3719,36 @@ namespace CivOne
 		private readonly Dictionary<byte, City?> _localTargets = new Dictionary<byte, City?>();
 		private int _localTargetsTurn = -1;
 
+		// ...and one within reach. When a target fell, the next was picked for the whole empire
+		// and every attacker crossed the map to it, past nearer enemy cities: over nine games 377
+		// of the 452 attackers Fascist states lost at war died far from their target (Dec 2026).
+		// Past a Theatre from the main target, a unit goes for the nearest enemy city within one.
+		private const int Theatre = 16;
+		private City[] _enemyCities = Array.Empty<City>();
+		private int _enemyCitiesTurn = -1;
+
+		private City? NearTarget(IUnit unit)
+		{
+			// Asked again of the cached list: a city can fall, or a peace be signed, mid-turn.
+			bool Hostile(City c) => c.Size > 0 && c.Tile is not null && c.Player != Player
+				&& (c.Owner == 0 || Player.IsAtWar(c.Player));
+			if (_enemyCitiesTurn != Game.GameTurn)
+			{
+				_enemyCitiesTurn = Game.GameTurn;
+				_enemyCities = Game.GetCities().Where(c => Hostile(c) && Player.Visible(c.X, c.Y)).ToArray();
+			}
+			return _enemyCities.Where(c => Hostile(c)
+					&& Map.NamedContinent(c.Tile.ContinentId) && c.Tile.ContinentId == unit.Tile.ContinentId
+					&& Common.DistanceToTile(unit.X, unit.Y, c.X, c.Y) <= Theatre)
+				.OrderBy(c => Common.DistanceToTile(unit.X, unit.Y, c.X, c.Y)).FirstOrDefault();
+		}
+
 		private City? TargetFor(IUnit unit)
 		{
 			City? main = _attackTarget;
+			bool mainIsNear = main?.Tile is not null && unit.Tile is not null && main.Tile.ContinentId == unit.Tile.ContinentId
+				&& Common.DistanceToTile(unit.X, unit.Y, main.X, main.Y) <= Theatre;
+			if (!mainIsNear && unit.Tile is not null && NearTarget(unit) is City near) return near;
 			if (main?.Tile is null || unit.Tile is null || main.Tile.ContinentId == unit.Tile.ContinentId) return main;
 			if (_localTargetsTurn != Game.GameTurn) { _localTargets.Clear(); _localTargetsTurn = Game.GameTurn; }
 			byte here = unit.Tile.ContinentId;
@@ -3763,8 +3790,12 @@ namespace CivOne
 			foreach (IUnit u in reach.Where(u => u.Fortify || u.Sentry))
 			{
 				u.Busy = false;
-				if (muster is not null && u.X == muster.X && u.Y == muster.Y) u.Sentry = true;   // aboard
+				if (muster is not null && MustFly(u, target) && u.X == muster.X && u.Y == muster.Y) u.Sentry = true;   // aboard
 			}
+			// Fresh orders every turn. AssignMission runs only on a unit with no Goto, so a column
+			// marched on to a city already taken or dropped as the target, ten turns and more.
+			foreach (IUnit u in Game.GetUnits().Where(u => u.Owner == own && u.Role == UnitRole.LandAttack && u.Class == UnitClass.Land))
+				u.Goto = Point.Empty;
 			// ...and those with a front of their own on another landmass (TargetFor).
 			foreach (IUnit u in Game.GetUnits().Where(u => u.Owner == own && u.Role == UnitRole.LandAttack && u.Class == UnitClass.Land
 				&& u.Tile is not null && u.Tile.ContinentId != front && u.Tile.ContinentId != home && (u.Fortify || u.Sentry)
@@ -3825,6 +3856,12 @@ namespace CivOne
 		// which is every unit the airship has just set down.
 		private static bool WithinMarch(IUnit u, City target) => u.Tile?.ContinentId == target.Tile.ContinentId
 			&& Common.DistanceToTile(u.X, u.Y, target.X, target.Y) <= WalkReach;
+
+		// Who waits for the airship: a unit with no way there on foot, or one whose civ has an
+		// airship already. Fifty-seven Lakota attackers stood fifteen turns, nine tiles from the
+		// target, for a Dirigible Yankton was building at five shields a turn (Dec 2026).
+		private bool MustFly(IUnit u, City target) => u.Tile?.ContinentId != target.Tile.ContinentId
+			|| Game.GetUnits().Any(d => d.Owner == u.Owner && d is Dirigible);
 
 		private City? Muster(City target) => Player.Cities.Where(c => c.Tile is not null)
 			.OrderBy(c => Common.DistanceToTile(c.X, c.Y, target.X, target.Y)).FirstOrDefault();
@@ -4744,7 +4781,8 @@ namespace CivOne
 					RefreshAttackTarget();
 
 					if (_attackTarget is not null && unit.Class == UnitClass.Land && Airlift(_attackTarget)
-					    && !WithinMarch(unit, _attackTarget) && Muster(_attackTarget) is City muster)
+					    && !WithinMarch(unit, _attackTarget) && MustFly(unit, _attackTarget)
+					    && Muster(_attackTarget) is City muster)
 					{
 						if (unit.X == muster.X && unit.Y == muster.Y) unit.Sentry = true;   // aboard
 						else unit.Goto = new Point(muster.X, muster.Y);

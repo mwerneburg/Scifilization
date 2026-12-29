@@ -320,6 +320,67 @@ namespace CivOne.Tests
 			Assert.Equal(new Point(50, 25), spy.Goto);
 		}
 
+		// ── arriving (Dec 2026: 377 of 452 attackers lost at war died far from their target) ──
+
+		// A unit on the march is given fresh orders each turn, not left walking to an old target.
+		[Fact]
+		public void AMarchToAnOldTargetIsCalledOff()
+		{
+			(Game g, Player us, Player _, City _, AI ai) = AWar();
+			IUnit a = Armor(g, us, 36, 25);
+			a.Goto = new Point(22, 17);
+
+			ai.ConsiderWar();
+
+			Assert.NotEqual(new Point(22, 17), a.Goto);
+		}
+
+		// The main target is 22 tiles off; an enemy city stands 7 away. It goes for the near one.
+		[Fact]
+		public void AnEnemyCityNearbyComesBeforeTheFarTarget()
+		{
+			(Game g, Player us, Player them, City target, AI ai) = AWar();
+			City near = g.AddCity(them, 8, 28, 32)!;
+			near.Size = 3;
+			Sim.ClearTasks();
+			IUnit a = Armor(g, us, 28, 25);
+			SetTarget(ai, target);
+
+			Assign(ai, a);
+
+			Assert.False(a.Goto.IsEmpty, "fixture: given nowhere to go");
+			Assert.True(Common.DistanceToTile(a.Goto.X, a.Goto.Y, near.X, near.Y) <= 1, $"sent to {a.Goto}");
+		}
+
+		// ...and a group sent at a near city goes through with it, as at the main target. An
+		// attacker weaker than the walls otherwise backs down half the time; twelve cannot all
+		// go in by luck.
+		[Fact]
+		public void AnAssaultOnANearbyCityIsNotCalledOff()
+		{
+			(Game g, Player us, Player them, City target, AI ai) = AWar();
+			City near = g.AddCity(them, 8, 28, 32)!;
+			near.Size = 20;   // each battle won costs it a citizen; it must outlast twelve
+			for (int i = 0; i < 12; i++) g.CreateUnit(UnitType.MechInf, 28, 32, g.PlayerNumber(them));
+			IUnit[] group = Enumerable.Range(0, 12).Select(_ => g.CreateUnit(UnitType.Knights, 28, 31, g.PlayerNumber(us))!).ToArray();
+			Assert.Equal(UnitRole.LandAttack, group[0].Role);
+			SetTarget(ai, target);
+			Sim.ClearTasks();
+
+			int backedDown = 0;
+			foreach (IUnit k in group)
+			{
+				int before = near.Tile.Units.Length;
+				k.Goto = new Point(28, 32);
+				ai.Move(k);
+				Sim.Settle();
+				// A battle costs one side a unit; neither lost one, so there was none.
+				if (g.GetUnits().Contains(k) && near.Tile.Units.Length == before) backedDown++;
+			}
+
+			Assert.Equal(0, backedDown);
+		}
+
 		// The harness itself: the city changes hands when the capture picture closes, and
 		// RunTurns used to drop the picture (Sim.CloseCaptureScreen).
 		[Fact]

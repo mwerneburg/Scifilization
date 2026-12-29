@@ -357,6 +357,7 @@ namespace CivOne.Tests
 		public void AFarTargetOnOurOwnGroundIsFlown()
 		{
 			(Game g, Player us, City muster, City target, AI ai) = AnIslandWar(joined: true);
+			Make(g, us, UnitType.Dirigible, muster.X, muster.Y);
 			ai.ConsiderWar();
 			Assert.Same(target, Target(ai));
 			IUnit there = Make(g, us, UnitType.Armor, muster.X, muster.Y);
@@ -366,11 +367,29 @@ namespace CivOne.Tests
 			Assert.True(there.Sentry, "an attacker in the muster city set off on foot");
 		}
 
+		// No airship yet and dry land all the way: it walks rather than wait for one to be built.
+		[Fact]
+		public void WithNoAirshipAFarTargetOnOurOwnGroundIsWalked()
+		{
+			(Game g, Player us, City muster, City target, AI ai) = AnIslandWar(joined: true);
+			IUnit there = Make(g, us, UnitType.Armor, muster.X, muster.Y);
+			there.Fortify = true;
+
+			ai.ConsiderWar();
+			Assert.Same(target, Target(ai));
+			Assert.False(there.Sentry, "put aboard an airship nobody has");
+			Assign(ai, there);
+
+			Assert.False(there.Sentry, "waited for an airship nobody has");
+			Assert.True(Common.DistanceToTile(there.Goto.X, there.Goto.Y, target.X, target.Y) <= 1, $"sent to {there.Goto}");
+		}
+
 		// From farther back on the same ground, it walks to the muster, not at the target.
 		[Fact]
 		public void AnAttackerFartherBackGoesToTheMuster()
 		{
 			(Game g, Player us, City muster, City _, AI ai) = AnIslandWar(joined: true);
+			Make(g, us, UnitType.Dirigible, muster.X, muster.Y);
 			ai.ConsiderWar();
 			IUnit walker = Make(g, us, UnitType.Armor, 24, 25);
 

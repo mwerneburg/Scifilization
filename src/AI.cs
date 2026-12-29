@@ -1032,7 +1032,7 @@ namespace CivOne
 						}
 
 						// Staged assault: units committed to a designated target don't back down.
-						bool stagedAssault = _attackTarget is not null && next.City == _attackTarget;
+						bool stagedAssault = next.City is not null && (next.City == _attackTarget || next.City == TargetFor(unit));
 						if (!stagedAssault
 						    && unit.Attack < next.Units.Select(x => x.Defense).Max()
 						    && Common.Random.Next(0, 100) < 50)
