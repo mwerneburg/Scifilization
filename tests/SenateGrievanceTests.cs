@@ -33,17 +33,17 @@ namespace CivOne.Tests
 			return (human, culprit);
 		}
 
-		// The tally, and the exact turn the Senate convenes: on the third act, once.
+		// The Senate convenes on every third act. It met once a game, so a civ that denied
+		// everything could go on striking and never be confronted again (the user, Dec 2026).
 		[Fact]
-		public void TheSenateConvenes_OnTheThirdActAndOnlyThen()
+		public void TheSenateConvenes_OnEveryThirdAct()
 		{
 			var (_, culprit) = TwoPowers();
 			Game g = Game.Instance;
 
-			Assert.False(g.RecordProvocation(culprit), "one act is an incident");
-			Assert.False(g.RecordProvocation(culprit), "two is still not a campaign");
-			Assert.True(g.RecordProvocation(culprit), "the third convenes the Senate");
-			Assert.False(g.RecordProvocation(culprit), "and it does not convene again");
+			bool[] met = Enumerable.Range(0, 9).Select(_ => g.RecordProvocation(culprit)).ToArray();
+
+			Assert.Equal(new[] { false, false, true, false, false, true, false, false, true }, met);
 		}
 
 		// Crossing the threshold is what lifts the veto.

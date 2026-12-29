@@ -744,15 +744,16 @@ namespace CivOne
 		internal bool IsProvocateur(byte playerNumber)
 			=> Provocations.TryGetValue(playerNumber, out int n) && n >= ProvocationThreshold;
 
-		// Record one hostile act and report whether THIS act crossed the line, so the
-		// caller can convene the hearing exactly once.
+		// Record one hostile act and report whether the Senate meets over it: on every third.
+		// It met once a game, so a civ that denied the first three was never confronted again,
+		// and a third act the caller has no hearing for used it up (the user, Dec 2026).
 		internal bool RecordProvocation(Player aggressor)
 		{
 			if (aggressor is null || aggressor == HumanPlayer) return false;
 			byte num = PlayerNumber(aggressor);
 			Provocations.TryGetValue(num, out int n);
 			Provocations[num] = ++n;
-			return n == ProvocationThreshold;
+			return n % ProvocationThreshold == 0;
 		}
 
 		// ── the Scavengers ──────────────────────────────────────────────────

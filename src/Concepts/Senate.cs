@@ -39,7 +39,7 @@ namespace CivOne.Concepts
 
 		private static readonly string[] _page2 =
 		{
-			"Under REPUBLIC or DEMOCRACY the",
+			"Under REPUBLIC or DEMOCRACY every",
 			"third act of sabotage calls a",
 			"hearing: take no action, declare",
 			"war, or, with an EMBASSY, demand",
