@@ -13,6 +13,7 @@ using CivOne.Events;
 using CivOne.Graphics;
 using CivOne.Graphics.Sprites;
 using CivOne.IO;
+using CivOne.Tasks;
 using CivOne.Units;
 
 namespace CivOne.Screens
@@ -97,6 +98,11 @@ namespace CivOne.Screens
 		// that actually dies is decided: `stack` can turn one kill into six.
 		private const int HarvesterBounty = 100;
 
+		// As in Civ 1: a barbarian leader caught with no escort on his tile is ransomed. One who
+		// dies among his men pays nothing.
+		internal const int LeaderRansom = 100;
+		internal static bool IsBarbarianLeader(IUnit unit) => unit is Diplomat && unit.Owner == 0;
+
 		private static void Kill(IUnit unit, bool stack, Player? credit = null)
 		{
 			IUnit[] units = (unit.Tile.Units.Length > 1 && unit.Tile.City is null && !unit.Tile.Fortress && stack)
@@ -106,6 +112,14 @@ namespace CivOne.Screens
 			{
 				int bounty = units.Count(u => u is Units.Harvester) * HarvesterBounty;
 				if (bounty > 0) credit.AwardMilestone(bounty);
+
+				if (IsBarbarianLeader(unit) && unit.Tile.Units.Length == 1)
+				{
+					credit.Gold += LeaderRansom;
+					if (credit == Human)
+						GameTask.Enqueue(Message.General("Barbarian leader captured!",
+							$"{LeaderRansom} gold ransom paid."));
+				}
 			}
 			foreach (IUnit u in units)
 				Game.DisbandUnit(u, credit is null ? nameof(Kill) : $"killed_by:{credit.Civilization.NamePlural}");

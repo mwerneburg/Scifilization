@@ -48,6 +48,8 @@ namespace CivOne.Concepts
 			"twice to break into a city, a",
 			"PALACE halves its attack, and a",
 			"civ's last city cannot fall to them.",
+			"Catch their DIPLOMAT alone on his",
+			"square and he is ransomed for 100.",
 		};
 
 		public override string[] GetPageText(byte pageNumber) => pageNumber == 1 ? _page1 : _page2;

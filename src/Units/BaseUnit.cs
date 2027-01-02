@@ -1210,6 +1210,8 @@ namespace CivOne.Units
 			// stack would leave it standing among units still at war with it.
 			if (loser.Tile.Units.Length != 1) return false;
 			if (loser.Class != UnitClass.Land) return false;
+			// A barbarian leader is ransomed (Screens.DestroyUnit), not taken apart.
+			if (Screens.DestroyUnit.IsBarbarianLeader(loser)) return false;
 			// Nothing to learn: either we already build these, or nobody can — Harvesters and
 			// the other unbuildable barbarian units have RequiredTech null, so alien
 			// machinery is never salvageable no matter how long it is held.
